@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /home
+Disallow: /plan
+Disallow: /reset-password
+Disallow: /saved
+Disallow: /settings
+Disallow: /shared-trip/
+Disallow: /trip/
+Disallow: /trips
+
+Sitemap: https://travelos.app/sitemap.xml

@@ -1,0 +1,171 @@
+/* Hotel search page and the "Where to stay" section on destination pages. */
+.stays-page {
+  max-width: 1240px;
+  margin: 0 auto;
+  color: #172033;
+}
+
+.stays-header h1 {
+  margin: 0 0 8px;
+  font-family: "Playfair Display", serif;
+  font-size: clamp(30px, 4vw, 42px);
+  font-weight: 500;
+}
+
+.stays-header p {
+  max-width: 60ch;
+  margin: 0 0 28px;
+  color: #5b6472;
+  font-size: 16px;
+}
+
+.stays-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid #eae5de;
+}
+
+.stays-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.stays-filters select,
+.stays-filters input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #ded9d1;
+  border-radius: 8px;
+  background: #fff;
+  color: #172033;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.stays-filters select:disabled {
+  color: #737987;
+  background: #f8f5f0;
+}
+
+.stays-count,
+.stays-credit {
+  margin: 0 0 16px;
+  color: #5b6472;
+  font-size: 14px;
+}
+
+.stays-credit {
+  margin: 16px 0 0;
+  font-size: 13px;
+}
+
+.stays-credit a,
+.stay-card-links a {
+  color: #a8430f;
+}
+
+.stays-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+
+.stay-card {
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  border: 1px solid #eae5de;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.stay-card-type {
+  margin: 0 0 4px;
+  color: #5b6472;
+  font-size: 13px;
+}
+
+.stay-card-name {
+  margin: 0 0 8px;
+  color: #172033;
+  font-family: "Playfair Display", serif;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.stay-card-address {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 16px;
+  color: #5b6472;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.stay-card-address svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+.stay-card-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: auto;
+}
+
+.stay-card-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.stay-card-links a:hover {
+  text-decoration: underline;
+}
+
+.stay-card-plan,
+.stays-button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #ded9d1;
+  border-radius: 8px;
+  background: #fff;
+  color: #172033;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stay-card-plan {
+  margin-top: 16px;
+}
+
+.stay-card-plan:hover,
+.stays-button:hover {
+  border-color: #172033;
+}
+
+.stays-button {
+  margin-top: 16px;
+}
+
+.stays-message {
+  padding: 32px 0;
+  color: #5b6472;
+  font-size: 15px;
+}
