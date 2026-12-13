@@ -128,7 +128,7 @@ export default function ItineraryEditor({ trip, notice, onSave, renderDeleteDial
   return (
     <div className="dest-page">
       <header className="trip-header">
-        <PlacePhoto src={draft.image} optional />
+        <PlacePhoto src={draft.image} main />
         <div>
           <p className="trip-back"><Link to="/trips">My trips</Link></p>
           <h1>{draft.title}</h1>

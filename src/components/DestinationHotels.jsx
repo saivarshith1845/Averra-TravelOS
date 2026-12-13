@@ -1,11 +1,12 @@
 import React, { useState } from "react";
 import HotelResults from "./HotelResults.jsx";
-import { useHotelSearch } from "../lib/useHotelSearch.js";
+import { usePlaces } from "../lib/usePlaces.js";
 
+const KINDS = ["stay"];
 const PREVIEW_COUNT = 6;
 
 export default function DestinationHotels({ destination, onPlan }) {
-  const { status, hotels, retry } = useHotelSearch(destination.name, destination.country);
+  const { status, places: hotels, retry } = usePlaces(destination.id, KINDS);
   const [showAll, setShowAll] = useState(false);
 
   return (
@@ -14,7 +15,7 @@ export default function DestinationHotels({ destination, onPlan }) {
       <HotelResults
         status={status}
         hotels={showAll ? hotels : hotels.slice(0, PREVIEW_COUNT)}
-        placeName={destination.name}
+        destination={destination}
         onPlan={onPlan}
         onRetry={retry}
         emptyMessage={`We don't have any stays listed for ${destination.name} yet.`}

@@ -50,11 +50,6 @@
   font-weight: 400;
 }
 
-.stays-filters select:disabled {
-  color: #737987;
-  background: #f8f5f0;
-}
-
 .stays-count,
 .stays-credit {
   margin: 0 0 16px;
@@ -87,12 +82,6 @@
   background: #fff;
 }
 
-.stay-card-type {
-  margin: 0 0 4px;
-  color: #5b6472;
-  font-size: 13px;
-}
-
 .stay-card-name {
   margin: 0 0 8px;
   color: #172033;
@@ -105,7 +94,7 @@
 .stay-card-address {
   display: flex;
   gap: 6px;
-  margin: 0 0 16px;
+  margin: 0 0 12px;
   color: #5b6472;
   font-size: 14px;
   line-height: 1.45;
@@ -114,6 +103,13 @@
 .stay-card-address svg {
   flex: none;
   margin-top: 3px;
+}
+
+.stay-card-text {
+  margin: 0 0 16px;
+  color: #3d4554;
+  font-size: 15px;
+  line-height: 1.5;
 }
 
 .stay-card-links {

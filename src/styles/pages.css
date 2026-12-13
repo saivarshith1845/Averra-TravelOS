@@ -143,6 +143,7 @@
   width: 100%;
   height: clamp(220px, 42vw, 440px);
   border-radius: 12px;
+  background: #eae5de;
   object-fit: cover;
 }
 
@@ -191,6 +192,36 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+}
+
+.travel-warning {
+  max-width: 75ch;
+  margin-top: 28px;
+  padding: 20px;
+  border: 1px solid #b42318;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.travel-warning h2 {
+  margin: 0 0 8px;
+  color: #b42318;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.travel-warning p {
+  margin: 0 0 8px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.travel-warning p:last-child {
+  margin: 0;
+}
+
+.travel-warning a {
+  color: #a8430f;
 }
 
 .dest-facts {
@@ -362,6 +393,76 @@
 .map-pin.is-selected {
   z-index: 1000 !important;
   background: #172033;
+}
+
+.guide-list h3 a {
+  color: inherit;
+  text-decoration-color: #ded9d1;
+  text-underline-offset: 3px;
+}
+
+.guide-list h3 a:hover {
+  text-decoration-color: currentColor;
+}
+
+.places-credit {
+  margin-top: 16px;
+  color: #5b6472;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.places-credit summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.places-credit p {
+  max-width: 70ch;
+  margin: 8px 0 0;
+}
+
+.places-credit a,
+.photo-credit a {
+  color: #a8430f;
+}
+
+.photo-credit {
+  margin: 8px 0 0;
+  color: #5b6472;
+  font-size: 13px;
+}
+
+.climate-scroll {
+  overflow-x: auto;
+}
+
+.climate-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.climate-table th,
+.climate-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid #eae5de;
+  text-align: right;
+}
+
+.climate-table th {
+  color: #5b6472;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.climate-table th[scope="row"] {
+  position: sticky;
+  left: 0;
+  background: #f7f4ee;
+  text-align: left;
 }
 
 /* ── Weather and flights ─────────────────────────────── */

@@ -1,21 +1,16 @@
 import React, { useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { X } from "lucide-react";
-import { ALL_COUNTRIES, ALL_DESTINATIONS, getDestinationById } from "../data/travelData";
 import { useAuth } from "../context/AuthContext";
 import { buildStarterDays, normalizeDays } from "../lib/starterItinerary.js";
 import { pluralize, SPENDING_LEVELS, TRAVEL_STYLES } from "../lib/tripDraft.js";
 import { addDays, countTripDays, getDefaultTripDates, parseAmount, toDateInputValue } from "../lib/tripUtils.js";
 import { aiItineraryService, AiLimitError } from "../services/aiItineraryService.js";
+import { getCountries, getDestinationById, getDestinations, getPlaces } from "../services/catalogService.js";
 import tripService from "../services/tripService";
 
 const MAX_TRIP_DAYS = 21;
 const DEFAULT_INTERESTS = ["Culture", "Food"];
-const DESTINATION_NAMES = [
-  ...ALL_DESTINATIONS.map((item) => `${item.name}, ${item.country}`),
-  ...ALL_COUNTRIES.map((country) => country.name)
-];
-
 const nameOf = (destination) =>
   destination.isCountryView ? destination.name : `${destination.name}, ${destination.country}`;
 
@@ -130,10 +125,12 @@ export default function PlanTripPage() {
       });
 
     const isAiPlan = plan?.days.length === dayCount;
+    // Without the list of places the outline still works, with general ideas instead of named ones
+    const places = isAiPlan || destination.isCountryView ? [] : await getPlaces(destination.id).catch(() => []);
     const days = isAiPlan
       ? normalizeDays(plan.days, { name, startDate: form.startDate })
-      : buildStarterDays({ destination, name, startDate: form.startDate, dayCount, preferences: form.interests });
-    if (!isAiPlan && !notice) notice = "AI planning isn't available right now, so this is a basic outline to edit.";
+      : buildStarterDays({ places, name, startDate: form.startDate, dayCount, preferences: form.interests });
+    if (!isAiPlan && !notice) notice = "AI planning isn't available right now, so this is an outline to edit.";
 
     try {
       const trip = await tripService.createTrip({
@@ -176,7 +173,7 @@ export default function PlanTripPage() {
             onChange={(event) => set({ destination: event.target.value })}
           />
           <datalist id="plan-destinations">
-            {DESTINATION_NAMES.map((name) => <option key={name} value={name} />)}
+            {[...getDestinations(), ...getCountries()].map((item) => <option key={item.id} value={nameOf(item)} />)}
           </datalist>
         </label>
 

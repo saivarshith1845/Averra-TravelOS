@@ -1,5 +1,5 @@
 import { supabase } from "../lib/supabase.js";
-import { getDestinationById } from "../data/travelData.js";
+import { getDestinationById } from "./catalogService.js";
 import { countTripDays, createShareToken, formatDateRange, getDefaultTripDates, isDatabaseTripId, keepLocalTrips, parseAmount, placeToActivity, toDateInputValue } from "../lib/tripUtils.js";
 import { buildStarterDays, normalizeDays } from "../lib/starterItinerary.js";
 
@@ -239,7 +239,6 @@ export const tripService = {
 
       const savedDays = [trip.itinerary, trip.days].find((d) => Array.isArray(d) && d.length > 0);
       const days = savedDays ? [...savedDays] : buildStarterDays({
-            destination: getDestinationById(trip.destination_id || trip.destination),
             name: trip.destination,
             startDate: trip.startDate || getDefaultTripDates().startDate,
             dayCount: Number(trip.durationDays) || 1,
@@ -318,7 +317,7 @@ function normalizeTripData(row) {
     share_token: row.share_token || null,
     savedTimestamp: row.created_at ? new Date(row.created_at).getTime() : 0,
     status: calculatedStatus,
-    travelStyle: row.travel_style || catalogDest?.category || "Culture",
+    travelStyle: row.travel_style || "Culture",
     interests: Array.isArray(row.interests) ? row.interests : [],
     itinerary: rawItinerary,
     days: rawItinerary.length > 0 ? rawItinerary : null,

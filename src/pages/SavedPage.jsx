@@ -2,7 +2,7 @@ import React from "react";
 import DestinationCard from "../components/DestinationCard";
 import { EmptyState, SkeletonCard } from "../components/UXStates";
 import { useAuth } from "../context/AuthContext";
-import { getDestinationById } from "../data/travelData";
+import { getDestinationById } from "../services/catalogService.js";
 
 export default function SavedPage() {
   const { favorites, loadingUserData } = useAuth();

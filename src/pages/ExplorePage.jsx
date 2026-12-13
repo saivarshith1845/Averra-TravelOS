@@ -1,19 +1,17 @@
 import React, { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Search } from "lucide-react";
-import { ALL_COUNTRIES, ALL_DESTINATIONS, searchGlobal } from "../data/travelData";
 import DestinationCard from "../components/DestinationCard";
+import { getDestinations, searchCatalog } from "../services/catalogService.js";
 
 const ALL = "All";
-const CATEGORIES = [ALL, ...[...new Set(ALL_DESTINATIONS.flatMap((item) => item.categories || []))].sort()];
 
 function groupByContinent(countries) {
   const groups = new Map();
   [...countries]
     .sort((a, b) => a.name.localeCompare(b.name))
     .forEach((country) => {
-      const continent = country.continent || country.region;
-      groups.set(continent, [...(groups.get(continent) || []), country]);
+      groups.set(country.continent, [...(groups.get(country.continent) || []), country]);
     });
   return [...groups].sort(([a], [b]) => a.localeCompare(b));
 }
@@ -23,15 +21,10 @@ export default function ExplorePage() {
   const query = searchParams.get("search") || "";
   const [category, setCategory] = useState(ALL);
 
-  const { matchedDestinations, matchedCountries } = useMemo(() => searchGlobal(query), [query]);
-  const destinations = useMemo(
-    () => matchedDestinations.filter((item) => category === ALL || item.categories?.includes(category)),
-    [matchedDestinations, category]
-  );
-  const countryGroups = useMemo(
-    () => groupByContinent(query.trim() ? matchedCountries : ALL_COUNTRIES),
-    [query, matchedCountries]
-  );
+  const categories = useMemo(() => [ALL, ...[...new Set(getDestinations().flatMap((item) => item.categories))].sort()], []);
+  const found = useMemo(() => searchCatalog(query), [query]);
+  const destinations = found.destinations.filter((item) => category === ALL || item.categories.includes(category));
+  const countryGroups = useMemo(() => groupByContinent(found.countries), [found]);
 
   const changeQuery = (value) => setSearchParams(value ? { search: value } : {}, { replace: true });
 
@@ -53,7 +46,7 @@ export default function ExplorePage() {
 
       <section>
         <div className="filter-row" role="group" aria-label="Filter destinations">
-          {CATEGORIES.map((name) => (
+          {categories.map((name) => (
             <button key={name} type="button" aria-pressed={category === name} onClick={() => setCategory(name)}>
               {name}
             </button>

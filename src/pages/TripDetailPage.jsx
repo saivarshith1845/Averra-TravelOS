@@ -3,10 +3,10 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import DeleteTripDialog from "../components/DeleteTripDialog";
 import ItineraryEditor from "../components/itinerary/ItineraryEditor";
 import { EmptyState, ErrorState, LoadingState } from "../components/UXStates";
-import { getDestinationById } from "../data/travelData";
 import { buildStarterDays, normalizeDays } from "../lib/starterItinerary.js";
 import { withDays } from "../lib/tripDraft.js";
 import { countTripDays, getDefaultTripDates, isDatabaseTripId, parseAmount } from "../lib/tripUtils.js";
+import { getDestinationById } from "../services/catalogService.js";
 import { tripService } from "../services/tripService";
 
 /** Turns a saved trip into the shape the editor works on, drafting days if it has none. */
@@ -19,7 +19,6 @@ function prepareTrip(saved) {
   const days = savedDays.length
     ? savedDays
     : buildStarterDays({
-        destination,
         name,
         startDate,
         dayCount: countTripDays(startDate, saved.endDate) || 3,

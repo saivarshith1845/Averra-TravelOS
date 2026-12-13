@@ -1,50 +1,29 @@
-import React, { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import HotelResults from "../components/HotelResults.jsx";
-import { useHotelSearch } from "../lib/useHotelSearch.js";
-import { GLOBAL_COUNTRIES, getRegionsForCountry } from "../data/globalLocationData.js";
-import { getDestinationById } from "../data/travelData.js";
+import { usePlaces } from "../lib/usePlaces.js";
+import { getDestinationById, getDestinations } from "../services/catalogService.js";
+
+const KINDS = ["stay"];
 
 export default function HotelDiscoveryPage() {
   const navigate = useNavigate();
-  const [country, setCountry] = useState("India");
-  const [region, setRegion] = useState("Goa");
-  const [propertyType, setPropertyType] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
   const [keyword, setKeyword] = useState("");
-  const { status, hotels, retry } = useHotelSearch(region, country);
+  const destinations = getDestinations();
+  const requested = getDestinationById(searchParams.get("destination"));
+  const destination = requested && !requested.isCountryView ? requested : destinations[0];
+  const { status, places, retry } = usePlaces(destination.id, KINDS);
 
-  const regions = useMemo(() => {
-    const names = getRegionsForCountry(country);
-    return names.length > 0 ? names : [country];
-  }, [country]);
-  const propertyTypes = useMemo(
-    () => [...new Set(hotels.map((hotel) => hotel.propertyType))].sort(),
-    [hotels]
+  const query = keyword.trim().toLowerCase();
+  const hotels = places.filter(
+    (hotel) => !query || [hotel.name, hotel.address, hotel.area, hotel.description].some((text) => text?.toLowerCase().includes(query))
   );
-  const visibleHotels = useMemo(() => {
-    const query = keyword.trim().toLowerCase();
-    return hotels
-      .filter((hotel) => !propertyType || hotel.propertyType === propertyType)
-      .filter((hotel) => !query || `${hotel.name} ${hotel.address}`.toLowerCase().includes(query))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, [hotels, propertyType, keyword]);
 
-  const changeRegion = (nextRegion) => {
-    setRegion(nextRegion);
-    setPropertyType("");
+  const changeDestination = (id) => {
     setKeyword("");
+    setSearchParams({ destination: id }, { replace: true });
   };
-  const changeCountry = (nextCountry) => {
-    setCountry(nextCountry);
-    changeRegion(getRegionsForCountry(nextCountry)[0] || nextCountry);
-  };
-
-  const planWithStay = (stay) => {
-    const destination = [stay.city, stay.state, region].map((name) => name && getDestinationById(name)).find(Boolean);
-    navigate(destination ? `/plan?destination=${destination.id}` : "/plan", { state: { stay } });
-  };
-
-  const isFiltered = Boolean(propertyType || keyword.trim());
 
   return (
     <div className="stays-page">
@@ -55,49 +34,30 @@ export default function HotelDiscoveryPage() {
 
       <div className="stays-filters">
         <label>
-          Country
-          <select value={country} onChange={(event) => changeCountry(event.target.value)}>
-            {GLOBAL_COUNTRIES.map((name) => <option key={name}>{name}</option>)}
+          Destination
+          <select value={destination.id} onChange={(event) => changeDestination(event.target.value)}>
+            {destinations.map((item) => <option key={item.id} value={item.id}>{item.name}, {item.country}</option>)}
           </select>
         </label>
         <label>
-          State or region
-          <select value={region} onChange={(event) => changeRegion(event.target.value)}>
-            {regions.map((name) => <option key={name}>{name}</option>)}
-          </select>
-        </label>
-        <label>
-          Type
-          <select
-            value={propertyType}
-            onChange={(event) => setPropertyType(event.target.value)}
-            disabled={propertyTypes.length < 2}
-          >
-            <option value="">Any</option>
-            {propertyTypes.map((type) => <option key={type}>{type}</option>)}
-          </select>
-        </label>
-        <label>
-          Name or address
-          <input type="search" value={keyword} onChange={(event) => setKeyword(event.target.value)} />
+          Name, area or feature
+          <input type="search" value={keyword} placeholder="Pool, hostel, old town" onChange={(event) => setKeyword(event.target.value)} />
         </label>
       </div>
 
-      {status === "ready" && visibleHotels.length > 0 && (
+      {status === "ready" && hotels.length > 0 && (
         <p className="stays-count">
-          {visibleHotels.length} {visibleHotels.length === 1 ? "stay" : "stays"} in {region}
+          {hotels.length} {hotels.length === 1 ? "stay" : "stays"} in {destination.name}
         </p>
       )}
       <HotelResults
         status={status}
-        hotels={visibleHotels}
-        placeName={region}
-        onPlan={planWithStay}
+        hotels={hotels}
+        destination={destination}
+        onPlan={(stay) => navigate(`/plan?destination=${destination.id}`, { state: { stay } })}
         onRetry={retry}
         emptyMessage={
-          isFiltered
-            ? "No stays match. Clear the type or name to see the rest."
-            : `We don't have any stays listed for ${region} yet. Try another region.`
+          query ? "No stays match. Clear the search to see the rest." : `We don't have any stays listed for ${destination.name} yet.`
         }
       />
     </div>

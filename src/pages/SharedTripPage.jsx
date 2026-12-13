@@ -61,7 +61,7 @@ function SharedTrip({ trip }) {
   return (
     <main className="dest-page">
       <header className="trip-header">
-        <PlacePhoto src={trip.image} optional />
+        <PlacePhoto src={trip.image} main />
         <div>
           <h1>{trip.title}</h1>
           <p className="trip-meta">{trip.fullDestination}</p>

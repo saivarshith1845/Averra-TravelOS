@@ -2,9 +2,10 @@ import React from "react";
 import { Link } from "react-router-dom";
 import SiteFooter from "../components/SiteFooter";
 import SiteHeader from "../components/SiteHeader";
-import { getDestinationById } from "../data/travelData";
+import PlacePhoto from "../components/PlacePhoto";
+import { getDestinationById } from "../services/catalogService.js";
 
-const FEATURED = ["kyoto", "rome", "paris", "bali", "new-york", "goa"].map(getDestinationById).filter(Boolean);
+const FEATURED_IDS = ["kyoto", "rome", "paris", "bali", "new-york", "goa"];
 
 // An example of the plans people build, using places from the Kyoto guide
 const EXAMPLE_DAY = [
@@ -24,6 +25,7 @@ const FEATURES = [
 ];
 
 export default function LandingPage() {
+  const featured = FEATURED_IDS.map(getDestinationById).filter(Boolean);
   return (
     <div className="site">
       <SiteHeader />
@@ -49,10 +51,10 @@ export default function LandingPage() {
             <Link to="/explore">See all destinations</Link>
           </div>
           <ul className="landing-places">
-            {FEATURED.map((place) => (
+            {featured.map((place) => (
               <li key={place.id}>
                 <Link to={`/destination/${place.id}`}>
-                  <img src={place.image} alt="" loading="lazy" />
+                  <PlacePhoto src={place.image} />
                   <h3>{place.name}</h3>
                   <p>{place.country}</p>
                 </Link>

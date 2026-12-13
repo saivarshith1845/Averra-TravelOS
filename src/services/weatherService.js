@@ -1,5 +1,4 @@
 import { Cloud, CloudFog, CloudLightning, CloudRain, CloudSun, Snowflake, Sun } from "lucide-react";
-import { getDestinationCoordinates } from "./mapService.js";
 
 const CACHE_MS = 15 * 60 * 1000;
 const FORECAST_DAYS = 5;
@@ -28,12 +27,9 @@ export async function getWeatherForDestination(destination) {
   const cached = cache.get(destination.id);
   if (cached && Date.now() - cached.loadedAt < CACHE_MS) return cached.weather;
 
-  const coordinates = getDestinationCoordinates(destination);
-  if (!coordinates) throw new Error(`No coordinates for ${destination.name}`);
-
   const query = new URLSearchParams({
-    latitude: coordinates.lat,
-    longitude: coordinates.lng,
+    latitude: destination.latitude,
+    longitude: destination.longitude,
     current: "temperature_2m,apparent_temperature,weather_code",
     daily: "weather_code,temperature_2m_max,temperature_2m_min",
     forecast_days: FORECAST_DAYS,

@@ -1,67 +1,56 @@
 /**
- * The destinations the site covers.
- * guides: Wikivoyage articles to read places from. A trailing "/*" also reads its district articles.
- * item:   Wikidata id used for coordinates and facts.
- * kinds:  how visitors can filter the destination.
+ * Where each destination's data comes from on Wikivoyage.
+ * article: used for coordinates and facts.
+ * guides:  articles to read places from. A trailing "/*" also reads the city's district articles.
  */
-const row = (id, name, countryCode, region, item, guides, kinds) => ({ id, name, countryCode, region, item, guides, kinds });
+const row = (id, article, guides = [article]) => ({ id, article, guides });
 
 export const DESTINATIONS = [
-  row("agra", "Agra", "IN", "Uttar Pradesh", "Q42941", ["Agra/*"], ["Culture", "City"]),
-  row("amalfi", "Amalfi Coast", "IT", "Campania", "Q212208", ["Amalfi", "Positano", "Ravello", "Sorrento"], ["Coast", "Food"]),
-  row("amsterdam", "Amsterdam", "NL", "North Holland", "Q727", ["Amsterdam/*"], ["City", "Culture"]),
-  row("athens", "Athens", "GR", "Attica", "Q1524", ["Athens"], ["City", "Culture"]),
-  row("bali", "Bali", "ID", "Lesser Sunda Islands", "Q4648", ["Ubud", "Seminyak", "Canggu", "Bukit Peninsula", "Sanur"], ["Coast", "Nature", "Culture"]),
-  row("bangkok", "Bangkok", "TH", "Central Thailand", "Q1861", ["Bangkok/*"], ["City", "Food"]),
-  row("barcelona", "Barcelona", "ES", "Catalonia", "Q1492", ["Barcelona/*"], ["City", "Coast", "Culture"]),
-  row("berlin", "Berlin", "DE", "Berlin", "Q64", ["Berlin/*"], ["City", "Culture"]),
-  row("budapest", "Budapest", "HU", "Central Hungary", "Q1781", ["Budapest/*"], ["City", "Culture"]),
-  row("buenos-aires", "Buenos Aires", "AR", "Río de la Plata", "Q1486", ["Buenos Aires/*"], ["City", "Food"]),
-  row("cairo", "Cairo", "EG", "Lower Egypt", "Q85", ["Cairo/*"], ["City", "Culture"]),
-  row("cape-town", "Cape Town", "ZA", "Western Cape", "Q5465", ["Cape Town"], ["City", "Coast", "Nature"]),
-  row("chiang-mai", "Chiang Mai", "TH", "Northern Thailand", "Q52028", ["Chiang Mai"], ["Culture", "Food"]),
-  row("copenhagen", "Copenhagen", "DK", "Zealand", "Q1748", ["Copenhagen/*"], ["City", "Food"]),
-  row("cusco", "Cusco", "PE", "Cusco Region", "Q5582862", ["Cuzco"], ["Culture", "Mountains"]),
-  row("dubai", "Dubai", "AE", "Dubai", "Q612", ["Dubai/*"], ["City", "Coast"]),
-  row("edinburgh", "Edinburgh", "GB", "Scotland", "Q23436", ["Edinburgh/*"], ["City", "Culture"]),
-  row("florence", "Florence", "IT", "Tuscany", "Q2044", ["Florence"], ["City", "Culture", "Food"]),
-  row("goa", "Goa", "IN", "Konkan coast", "Q1171", ["Panaji", "Old Goa", "Palolem", "Anjuna", "Calangute"], ["Coast", "Culture"]),
-  row("hanoi", "Hanoi", "VN", "Red River Delta", "Q1858", ["Hanoi"], ["City", "Food"]),
-  row("hong-kong", "Hong Kong", "HK", "Pearl River Delta", "Q8646", ["Hong Kong/*"], ["City", "Food"]),
-  row("hyderabad", "Hyderabad", "IN", "Telangana", "Q1361", ["Hyderabad/*"], ["City", "Food", "Culture"]),
-  row("istanbul", "Istanbul", "TR", "Marmara", "Q406", ["Istanbul/*"], ["City", "Culture", "Food"]),
-  row("jaipur", "Jaipur", "IN", "Rajasthan", "Q66485", ["Jaipur"], ["Culture", "City"]),
-  row("kerala", "Kerala", "IN", "Malabar Coast", "Q1186", ["Kochi/*", "Alappuzha", "Munnar", "Thiruvananthapuram", "Varkala"], ["Nature", "Coast"]),
-  row("kyoto", "Kyoto", "JP", "Kansai", "Q34600", ["Kyoto/*"], ["Culture", "City"]),
-  row("lisbon", "Lisbon", "PT", "Lisbon Region", "Q597", ["Lisbon/*"], ["City", "Food", "Coast"]),
-  row("london", "London", "GB", "England", "Q84", ["London/*"], ["City", "Culture"]),
-  row("los-angeles", "Los Angeles", "US", "California", "Q65", ["Los Angeles/*"], ["City", "Coast"]),
-  row("marrakech", "Marrakech", "MA", "Marrakesh-Safi", "Q101625", ["Marrakech"], ["Culture", "Food"]),
-  row("mexico-city", "Mexico City", "MX", "Valley of Mexico", "Q1489", ["Mexico City/*"], ["City", "Food", "Culture"]),
-  row("miami", "Miami", "US", "Florida", "Q8652", ["Miami/*", "Miami Beach"], ["Coast", "City"]),
-  row("mumbai", "Mumbai", "IN", "Maharashtra", "Q1156", ["Mumbai/*"], ["City", "Food"]),
-  row("new-delhi", "Delhi", "IN", "National Capital Territory", "Q1353", ["Delhi/*"], ["City", "Culture", "Food"]),
-  row("new-york", "New York City", "US", "New York", "Q60", ["Manhattan/*", "Brooklyn/*"], ["City", "Culture", "Food"]),
-  row("nice", "Nice", "FR", "French Riviera", "Q33959", ["Nice"], ["Coast", "Food"]),
-  row("oaxaca", "Oaxaca", "MX", "Oaxaca", "Q131429", ["Oaxaca (city)"], ["Food", "Culture"]),
-  row("paris", "Paris", "FR", "Île-de-France", "Q90", ["Paris/*"], ["City", "Culture", "Food"]),
-  row("patagonia", "Patagonia", "AR", "Southern Andes", "Q1507", ["El Calafate", "El Chalten", "San Carlos de Bariloche", "Ushuaia"], ["Mountains", "Nature"]),
-  row("petra", "Petra", "JO", "Ma'an", "Q5788", ["Petra"], ["Culture", "Nature"]),
-  row("porto", "Porto", "PT", "Norte", "Q36433", ["Porto"], ["City", "Food"]),
-  row("prague", "Prague", "CZ", "Bohemia", "Q1085", ["Prague/*"], ["City", "Culture"]),
-  row("queenstown", "Queenstown", "NZ", "Otago", "Q613602", ["Queenstown (New Zealand)"], ["Mountains", "Nature"]),
-  row("reykjavik", "Reykjavík", "IS", "Capital Region", "Q1764", ["Reykjavík"], ["City", "Nature"]),
-  row("rio-de-janeiro", "Rio de Janeiro", "BR", "Southeast Brazil", "Q8678", ["Rio de Janeiro/*"], ["City", "Coast"]),
-  row("rome", "Rome", "IT", "Lazio", "Q220", ["Rome/*"], ["City", "Culture", "Food"]),
-  row("san-francisco", "San Francisco", "US", "California", "Q62", ["San Francisco/*"], ["City", "Food"]),
-  row("santorini", "Santorini", "GR", "Cyclades", "Q129296", ["Fira", "Oia", "Perissa", "Kamari (Santorini)", "Santorini"], ["Coast"]),
-  row("seoul", "Seoul", "KR", "Sudogwon", "Q8684", ["Seoul/*"], ["City", "Food", "Culture"]),
-  row("singapore", "Singapore", "SG", "Singapore", "Q334", ["Singapore/*"], ["City", "Food"]),
-  row("swiss-alps", "Swiss Alps", "CH", "Bernese Oberland and Valais", "Q677264", ["Zermatt", "Interlaken", "Grindelwald", "Lauterbrunnen", "Wengen", "Mürren"], ["Mountains", "Nature"]),
-  row("sydney", "Sydney", "AU", "New South Wales", "Q3130", ["Sydney/*"], ["City", "Coast"]),
-  row("tokyo", "Tokyo", "JP", "Kanto", "Q1490", ["Tokyo/*"], ["City", "Food", "Culture"]),
-  row("vancouver", "Vancouver", "CA", "British Columbia", "Q24639", ["Vancouver/*"], ["City", "Nature"]),
-  row("venice", "Venice", "IT", "Veneto", "Q641", ["Venice/*"], ["City", "Culture"]),
-  row("vienna", "Vienna", "AT", "Vienna", "Q1741", ["Vienna/*"], ["City", "Culture"]),
-  row("zanzibar", "Zanzibar", "TZ", "Zanzibar Archipelago", "Q1774", ["Stone Town", "Nungwi", "Zanzibar"], ["Coast", "Culture"])
+  row("goa", "Goa", ["Panaji", "Old Goa", "Bardez", "Palolem", "Anjuna", "Calangute", "Baga", "Candolim", "Dona Paula", "Ponda", "Margao", "Benaulim"]),
+  row("mumbai", "Mumbai", ["Mumbai/*"]),
+  row("new-delhi", "Delhi", ["Delhi/*"]),
+  row("jaipur", "Jaipur"),
+  row("agra", "Agra", ["Agra/*"]),
+  row("kerala", "Kerala", ["Kochi/*", "Alappuzha", "Munnar", "Thiruvananthapuram", "Varkala", "Kumarakom"]),
+  row("new-york", "New York City", [
+    "Manhattan's Financial District", "TriBeCa", "SoHo (Manhattan)", "Manhattan Chinatown", "Lower East Side", "Greenwich Village",
+    "East Village", "Chelsea (Manhattan)", "Gramercy Flatiron", "New York's Theater District", "Midtown East", "Central Park",
+    "Upper East Side", "Upper West Side", "Harlem and Upper Manhattan", "Brooklyn/*"
+  ]),
+  row("los-angeles", "Los Angeles", ["Los Angeles/*", "Santa Monica", "Beverly Hills"]),
+  row("san-francisco", "San Francisco", ["San Francisco/*"]),
+  row("miami", "Miami", ["Miami/*", "Miami Beach"]),
+  row("paris", "Paris", ["Paris/*"]),
+  row("nice", "Nice"),
+  row("kyoto", "Kyoto", ["Kyoto/*"]),
+  row("tokyo", "Tokyo", ["Tokyo/*"]),
+  row("rome", "Rome", ["Rome/*"]),
+  row("amalfi", "Amalfi Coast", ["Amalfi Coast", "Amalfi", "Positano", "Ravello", "Sorrento", "Praiano"]),
+  row("barcelona", "Barcelona", ["Barcelona/*"]),
+  row("london", "London", ["London/*"]),
+  row("bangkok", "Bangkok", ["Bangkok/*"]),
+  row("bali", "Bali", ["Bali", "Ubud", "Seminyak", "Canggu", "Bukit Peninsula", "Sanur", "Uluwatu", "Denpasar"]),
+  row("sydney", "Sydney", ["Sydney/*"]),
+  row("swiss-alps", "Swiss Alps", [
+    "Zermatt", "Interlaken", "Grindelwald", "Lauterbrunnen", "Wengen", "Mürren", "Brienz", "Meiringen", "Thun", "Spiez",
+    "Kandersteg", "Saas-Fee", "Leukerbad", "Brig"
+  ]),
+  row("santorini", "Santorini", ["Santorini", "Fira", "Oia", "Perissa"]),
+  row("marrakech", "Marrakech"),
+  row("patagonia", "Patagonia (Argentina)", ["El Calafate", "El Chaltén", "El Chalten", "Bariloche", "Ushuaia", "Los Glaciares National Park", "Puerto Madryn"]),
+  row("zanzibar", "Zanzibar", ["Zanzibar", "Stone Town", "Zanzibar City", "Nungwi", "Kendwa", "Paje"]),
+  row("oaxaca", "Oaxaca (city)", ["Oaxaca (city)", "Monte Albán", "Monte Alban"])
 ];
+
+/** Countries whose Wikivoyage article has a different name from ours. */
+export const COUNTRY_ARTICLES = {
+  "cabo-verde": "Cape Verde",
+  "timor-leste": "East Timor",
+  georgia: "Georgia (country)",
+  palestine: "Palestinian territories",
+  congo: "Republic of the Congo",
+  micronesia: "Federated States of Micronesia"
+};
+
+/** Listed as currencies on Wikidata, but not money a visitor would use there. */
+export const IGNORED_CURRENCIES = ["Bitcoin", "SOV", "CFP Franc", "East Timor centavo coins"];

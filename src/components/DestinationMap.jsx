@@ -1,11 +1,16 @@
 import React, { useEffect, useRef, useState } from "react";
-import { MAP_TILES } from "../services/mapService";
 import { escapeHtml } from "../lib/html.js";
 import { loadLeaflet } from "../lib/loadLeaflet.js";
 
+const START_ZOOM = 12;
 const SELECTED_ZOOM = 14;
+const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const TILE_OPTIONS = {
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+};
 
-export default function DestinationMap({ center, places, selectedId, onSelect, destinationName }) {
+export default function DestinationMap({ latitude, longitude, places, selectedId, onSelect, destinationName }) {
   const containerRef = useRef(null);
   const markersRef = useRef(new Map());
   const [map, setMap] = useState(null);
@@ -19,9 +24,8 @@ export default function DestinationMap({ center, places, selectedId, onSelect, d
     loadLeaflet()
       .then((L) => {
         if (!isCurrent) return;
-        const { url, ...tileOptions } = MAP_TILES;
-        instance = L.map(containerRef.current, { scrollWheelZoom: false }).setView([center.lat, center.lng], center.zoom || 12);
-        L.tileLayer(url, tileOptions).addTo(instance);
+        instance = L.map(containerRef.current, { scrollWheelZoom: false }).setView([latitude, longitude], START_ZOOM);
+        L.tileLayer(TILE_URL, TILE_OPTIONS).addTo(instance);
         setMap(instance);
         setStatus("ready");
       })
@@ -34,24 +38,22 @@ export default function DestinationMap({ center, places, selectedId, onSelect, d
       setMap(null);
       instance?.remove();
     };
-  }, [center.lat, center.lng, center.zoom, attempt]);
+  }, [latitude, longitude, attempt]);
 
   useEffect(() => {
     if (!map) return undefined;
     const { L } = window;
     const markers = new Map();
-    places
-      .filter((place) => typeof place.latitude === "number" && typeof place.longitude === "number")
-      .forEach((place) => {
-        const marker = L.marker([place.latitude, place.longitude], {
-          alt: place.name,
-          icon: L.divIcon({ className: "map-pin", iconSize: [18, 18] })
-        })
-          .bindTooltip(escapeHtml(place.name), { direction: "top", offset: [0, -10] })
-          .on("click", () => onSelect(place.id))
-          .addTo(map);
-        markers.set(place.id, marker);
-      });
+    places.forEach((place) => {
+      const marker = L.marker([place.latitude, place.longitude], {
+        alt: place.name,
+        icon: L.divIcon({ className: "map-pin", iconSize: [18, 18] })
+      })
+        .bindTooltip(escapeHtml(place.name), { direction: "top", offset: [0, -10] })
+        .on("click", () => onSelect(place.id))
+        .addTo(map);
+      markers.set(place.id, marker);
+    });
     markersRef.current = markers;
     if (markers.size > 1) {
       map.fitBounds(L.featureGroup([...markers.values()]).getBounds(), { padding: [40, 40], maxZoom: SELECTED_ZOOM });

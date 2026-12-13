@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ALL_DESTINATIONS } from "../data/travelData";
 import { useAuth } from "../context/AuthContext";
 import { formatDateRange } from "../lib/tripUtils.js";
+import { getDestinations } from "../services/catalogService.js";
 import { tripService } from "../services/tripService";
 import DestinationCard from "../components/DestinationCard";
 import { ErrorState, LoadingState } from "../components/UXStates";
@@ -15,9 +15,8 @@ const toWords = (value) =>
 
 /** Destinations sharing the most categories with the traveler's interests; ties keep catalog order. */
 function suggestDestinations(interests) {
-  const score = ({ category, categories = [] }) =>
-    [category, ...categories].filter((name) => interests.includes(name?.toLowerCase())).length;
-  return [...ALL_DESTINATIONS].sort((a, b) => score(b) - score(a)).slice(0, SUGGESTION_COUNT);
+  const score = ({ categories }) => categories.filter((name) => interests.includes(name.toLowerCase())).length;
+  return [...getDestinations()].sort((a, b) => score(b) - score(a)).slice(0, SUGGESTION_COUNT);
 }
 
 export default function DashboardPage() {
@@ -57,7 +56,7 @@ export default function DashboardPage() {
       )}
       {status === "ready" && trip && (
         <section className="home-trip">
-          <PlacePhoto src={trip.image} optional />
+          <PlacePhoto src={trip.image} main />
           <div>
             <p className="dest-text">Your next trip</p>
             <h1>{trip.title}</h1>

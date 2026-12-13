@@ -38,9 +38,12 @@ function readParams(body) {
   }
   parts.push(current);
   const params = {};
+  let position = 0;
   for (const part of parts.slice(1)) {
     const split = part.indexOf("=");
-    if (split > 0) params[part.slice(0, split).trim().toLowerCase()] = part.slice(split + 1).trim();
+    const isNamed = /^\s*[\w -]+=/.test(part);
+    if (!isNamed) params[position += 1] = part.trim();
+    else params[part.slice(0, split).trim().toLowerCase()] = part.slice(split + 1).trim();
   }
   return params;
 }
@@ -57,7 +60,20 @@ function replaceTemplate(body) {
   }
   if (["LANG", "TRANSL"].includes(name)) return values.at(-1) || "";
   if (["NOWRAP", "SMALL", "ABBR", "FORMATNUM", "IAST", "STATION"].includes(name)) return values[0] || "";
+  if (name === "UNESCO") return "UNESCO World Heritage Site";
   return "";
+}
+
+const ENTITIES = {
+  nbsp: " ", thinsp: " ", ndash: "–", mdash: "—", hellip: "…", amp: "&", quot: '"', lt: "<", gt: ">", times: "×", deg: "°", frac12: "½",
+  lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", yen: "¥", pound: "£", euro: "€",
+  aacute: "á", agrave: "à", acirc: "â", atilde: "ã", auml: "ä", ccedil: "ç", eacute: "é", egrave: "è", ecirc: "ê", euml: "ë",
+  iacute: "í", icirc: "î", ntilde: "ñ", oacute: "ó", ocirc: "ô", ouml: "ö", uacute: "ú", ugrave: "ù", uuml: "ü", Eacute: "É"
+};
+
+function decodeEntity(entity, name) {
+  if (name[0] === "#") return String.fromCodePoint(name[1] === "x" ? parseInt(name.slice(2), 16) : Number(name.slice(1)));
+  return ENTITIES[name] ?? entity;
 }
 
 /** Turns wiki markup into plain sentences. */
@@ -80,17 +96,20 @@ export function toPlainText(markup = "") {
     .replace(/\[?(?:https?:)?\/\/\S+\]?/g, "")
     .replace(/'{2,}/g, "")
     .replace(/<[^>]+>/g, "")
-    .replace(/&nbsp;|&#160;/g, " ").replace(/&ndash;/g, "–").replace(/&mdash;/g, "—").replace(/&amp;/g, "&")
+    .replace(/&(#x?[\da-f]+|[a-z]+\d*);/gi, decodeEntity)
     .replace(/\(\s*[,;]?\s*\)/g, "")
     .replace(/\s+([,.;:])/g, "$1")
+    .replace(/(?<!\.)\.\.(?!\.)/g, ".")
     .replace(/\s+/g, " ")
     .trim();
 }
 
+const splitSentences = (text) => text.match(/.+?(?:[.!?](?=\s+[A-Z0-9"'“(]|$)|$)/g) || [];
+
 /** Keeps whole sentences up to a length, so shortened text never stops mid-thought. */
 export function keepSentences(text, limit) {
   if (text.length <= limit) return text;
-  const sentences = text.match(/.+?(?:[.!?](?=\s+[A-Z0-9"'“(]|$)|$)/g) || [];
+  const sentences = splitSentences(text);
   let kept = "";
   for (const sentence of sentences) {
     if ((kept + sentence).length > limit) break;
@@ -99,9 +118,76 @@ export function keepSentences(text, limit) {
   return kept.trim();
 }
 
+// Prices and dated claims go stale, so sentences with them are dropped
+const PRICE = /[€£$¥₹฿₣]\s?\d|\d\s?[€£¥₹฿]|\b(?:USD|EUR|GBP|INR|THB|IDR|Rp|MAD|Dhs?|Rs\.?|Fr\.?|CHF|MXN|AUD)\s?\d|\d[\d,.]*\s?(?:USD|EUR|INR|THB|IDR|MAD|Dhs?|CHF|MXN|AUD|euros?|dollars?|pesos?|rupees?|baht|yen|dirhams?|francs?|pounds?)\b|\bprices?\b|\bper (?:night|person)\b/i;
+const DATED = /\b(?:as of|since|until|in|by) (?:\w+ )?20\d\d\b/i;
+
+/** A listing's text as a short, finished description. */
+export function readDescription(markup, limit) {
+  const sentences = splitSentences(toPlainText(markup).replace(/^[\s.,;:*–-]+/, ""));
+  const lasting = sentences.filter((sentence) => !PRICE.test(sentence) && !DATED.test(sentence) && !/:\s*$/.test(sentence));
+  const text = keepSentences(lasting.join("").trim(), limit);
+  if (!text) return "";
+  return text[0].toUpperCase() + text.slice(1) + (/[\p{L}\p{N}]$/u.test(text) ? "." : "");
+}
+
+/** The safety notice at the top of an article about a dangerous country, or null. */
+export function readWarning(text, limit) {
+  const [box] = readTemplates(text.split(/^==/m)[0], ["warningbox"]);
+  const warning = toPlainText(box?.params[1]);
+  return keepSentences(warning, limit) || warning || null;
+}
+
+/** Removes banners, maps and notices that stand on their own lines. */
+function removeBlockTemplates(text) {
+  let result = text;
+  for (let match = /^\{\{/m.exec(result); match;) {
+    const end = findClosing(result, match.index);
+    const isBlock = end !== -1 && /^\s*(?:\n|$)/.test(result.slice(end));
+    if (isBlock) result = result.slice(0, match.index) + result.slice(end);
+    const from = isBlock ? match.index : match.index + 2;
+    const next = /^\{\{/m.exec(result.slice(from));
+    match = next && { index: from + next.index };
+  }
+  return result;
+}
+
+// "(Hindi: दिल्ली Dillī)" and similar, which most visitors can't read
+const OTHER_SCRIPT_NAMES = /\s*\([^()]*(?![\p{Script=Latin}])\p{L}[^()]*\)/gu;
+
 /** The article's opening paragraphs, before the first heading. */
 export function readLead(text, limit) {
-  const intro = text.split(/^==/m)[0];
-  const paragraphs = intro.split(/\n{2,}|\n/).map(toPlainText).filter((p) => p.length > 60 && !/^[|*#:]/.test(p));
+  const paragraphs = removeBlockTemplates(text.split(/^==/m)[0])
+    .split(/\n+/)
+    .map((paragraph) => toPlainText(paragraph).replace(OTHER_SCRIPT_NAMES, ""))
+    .filter((paragraph) => paragraph.length > 60 && !/^[|*#:]/.test(paragraph));
   return keepSentences(paragraphs.slice(0, 2).join(" "), limit);
+}
+
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+/** Monthly averages from an article's climate box, in °C and mm, or null when it has none. */
+export function readClimate(text) {
+  const start = text.search(/\{\{\s*climate/i);
+  if (start === -1) return null;
+  const box = text.slice(start, findClosing(text, start) - 2);
+  const isImperial = /units\s*=\s*imperial/i.test(box);
+  const toNumber = (value) => {
+    const match = /[-−]?\d+(?:\.\d+)?/.exec(String(value ?? "").replace("−", "-"));
+    return match ? Number(match[0]) : null;
+  };
+  const celsius = (value) => (value === null ? null : Math.round(isImperial ? ((value - 32) * 5) / 9 : value));
+  const millimeters = (value) => (value === null ? null : Math.round(isImperial ? value * 25.4 : value));
+
+  let rows;
+  if (/^\{\{\s*climate chart/i.test(box)) {
+    const values = box.split("|").slice(2).map((part) => part.trim()).filter((part) => /^[-−]?\d/.test(part)).map(toNumber);
+    if (values.length < 36) return null;
+    rows = MONTHS.map((_, i) => values.slice(i * 3, i * 3 + 3));
+  } else {
+    const params = readParams(box.slice(2));
+    rows = MONTHS.map((month) => [params[`${month}low`], params[`${month}high`], params[`${month}precip`]].map(toNumber));
+  }
+  const climate = rows.map(([low, high, rain]) => ({ low: celsius(low), high: celsius(high), rain: millimeters(rain) }));
+  return climate.every(({ low, high }) => low !== null && high !== null) ? climate : null;
 }
