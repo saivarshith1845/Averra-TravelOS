@@ -1,0 +1,244 @@
+/* Photos that name what they show, and places to pick from as photos. */
+.captioned-photo {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--land);
+}
+
+.captioned-photo > :is(img, .no-photo) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 900ms var(--ease);
+}
+
+.photo-caption {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  max-width: 100%;
+  padding: 5px 12px;
+  overflow: hidden;
+  border-radius: 0 0 var(--radius) 0;
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Photo cards ─────────────────────────────────────── */
+.photo-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photo-cards li {
+  position: relative;
+  height: 250px;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: var(--land);
+}
+
+.photo-cards li > .captioned-photo {
+  position: absolute;
+  inset: 0;
+}
+
+.photo-cards :is(button, a) {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  padding: 16px;
+  border: 0;
+  background: linear-gradient(to top, rgba(8, 32, 26, 0.88), rgba(8, 32, 26, 0) 68%);
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+  text-decoration: none;
+}
+
+.photo-cards button {
+  padding-right: 56px;
+}
+
+.photo-cards :focus-visible {
+  outline-color: var(--marigold);
+  outline-offset: -4px;
+}
+
+.photo-card-words strong {
+  display: block;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.photo-card-words > span {
+  display: -webkit-box;
+  margin-top: 4px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: #dcebe4;
+}
+
+@media (hover: hover) {
+  /* The story opens under the name */
+  .photo-card-words > span {
+    max-height: 0;
+    margin-top: 0;
+    opacity: 0;
+    -webkit-line-clamp: 5;
+    transition: max-height var(--move) var(--ease), margin-top var(--move) var(--ease), opacity var(--move);
+  }
+
+  .photo-cards li:is(:hover, :focus-within) .photo-card-words > span {
+    max-height: 7em;
+    margin-top: 4px;
+    opacity: 1;
+  }
+
+  .photo-cards li:hover img {
+    transform: scale(1.06);
+  }
+}
+
+.photo-cards svg {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  box-sizing: content-box;
+  padding: 7px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+  transition: background-color var(--quick), transform var(--move) var(--ease);
+}
+
+.photo-cards button:hover svg {
+  background: var(--marigold);
+  transform: rotate(90deg);
+}
+
+@media (max-width: 1000px) {
+  .photo-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .photo-cards li {
+    height: 210px;
+  }
+}
+
+/* ── Panels with a photo beside them ─────────────────── */
+.photo-panel {
+  display: grid;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: #fff;
+}
+
+.photo-panel > .captioned-photo {
+  min-height: 190px;
+}
+
+.photo-panel > div {
+  align-self: center;
+  min-width: 0;
+  padding: 28px;
+}
+
+.weather-panel > div {
+  padding: 28px 0 16px;
+}
+
+.weather-panel .weather-now {
+  margin: 0 28px 8px;
+  color: var(--text);
+}
+
+.weather-now strong {
+  display: block;
+  color: var(--ink);
+  font-size: 52px;
+  font-stretch: 84%;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.photo-panel > div > :is(.weather-days, .climate-scroll) {
+  max-width: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.climate-panel > div {
+  padding: 12px 8px;
+}
+
+.flights-panel p {
+  margin: 0 0 18px;
+  color: var(--text);
+  font-size: 18px;
+}
+
+.plan-dates h2 {
+  margin: 0 0 20px;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+@media (min-width: 901px) {
+  .photo-panel {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  }
+
+  .weather-panel {
+    min-height: 280px;
+  }
+
+  .climate-panel {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+  }
+
+  .plan-dates {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .photo-panel > div {
+    padding: 20px;
+  }
+
+  .weather-panel > div {
+    padding: 20px 0 8px;
+  }
+
+  .weather-panel .weather-now {
+    margin-inline: 20px;
+  }
+
+  .climate-panel > div {
+    padding: 4px 0;
+  }
+}

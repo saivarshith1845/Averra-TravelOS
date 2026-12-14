@@ -6,11 +6,12 @@ import { useAuth } from "../context/AuthContext";
 const MAIN_LINKS = [
   ["/explore", "Explore"],
   ["/hotels", "Hotels"],
-  ["/flights", "Flights"]
+  ["/flights", "Flights"],
+  ["/trips", "My trips"]
 ];
 
 /** Header for every page. Links depend on whether someone is signed in. */
-export default function SiteHeader() {
+export default function SiteHeader({ isOverPhoto = false }) {
   const { user, signOut } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -21,7 +22,7 @@ export default function SiteHeader() {
   }, [pathname]);
 
   const links = user
-    ? [...MAIN_LINKS, ["/trips", "My trips"], ["/saved", "Saved"], ["/settings", "Settings"]]
+    ? [...MAIN_LINKS, ["/saved", "Saved"], ["/settings", "Settings"]]
     : MAIN_LINKS;
 
   const handleSignOut = async () => {
@@ -31,7 +32,7 @@ export default function SiteHeader() {
   };
 
   return (
-    <header className="site-header">
+    <header className={isOverPhoto ? "site-header is-over-photo" : "site-header"}>
       <div className="site-header-inner">
         <Link className="wordmark" to={user ? "/home" : "/"}>Averra</Link>
         <button
@@ -51,7 +52,7 @@ export default function SiteHeader() {
           ) : (
             <NavLink to="/login">Sign in</NavLink>
           )}
-          <Link className="button-primary" to={user ? "/plan" : "/signup"}>Plan a trip</Link>
+          <Link className="button-primary" to="/plan">Plan a trip</Link>
         </nav>
       </div>
     </header>

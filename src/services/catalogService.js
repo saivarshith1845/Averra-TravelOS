@@ -1,7 +1,7 @@
 import { isSupabaseConfigured, supabase } from "../lib/supabase.js";
 
 const TIMEOUT_MS = 6000;
-const PLACE_COLUMNS = "id, destination_id, kind, rank, name, description, area, address, latitude, longitude, website, source_url";
+const PLACE_COLUMNS = "id, destination_id, kind, rank, name, description, area, address, latitude, longitude, website, source_url, facts, photo";
 
 let countries = [];
 let destinations = [];
@@ -31,8 +31,20 @@ async function readRows(table, columns, filter) {
   }
 }
 
-/** Loads every country and destination. Call once before showing pages; the lookups below need it. */
-export async function loadCatalog() {
+let loading = null;
+
+/** Loads every country and destination, once. Wait for it before showing pages; the lookups below need it. */
+export function loadCatalog() {
+  loading ||= readCatalog().catch((error) => {
+    loading = null; // so trying again really does
+    throw error;
+  });
+  return loading;
+}
+
+export const isCatalogLoaded = () => destinations.length > 0;
+
+async function readCatalog() {
   const [countryRows, destinationRows] = await Promise.all([
     readRows("countries", "*", (query) => query.order("name")),
     readRows("destinations", "*", (query) => query.order("name"))
@@ -61,6 +73,21 @@ export function getPlaces(destinationId) {
     placesByDestination.set(destinationId, rows);
   }
   return placesByDestination.get(destinationId);
+}
+
+const picturesByCountry = new Map();
+
+/** Photos of a country's best known sights and dishes. They ship with the site, so there's no table to read. */
+export function getPictures(countryId) {
+  if (!picturesByCountry.has(countryId)) {
+    const pictures = readCopy(`pictures/${countryId}`).then(({ sights, dishes }) => ({
+      sights: sights.map((sight) => ({ ...sight, kind: "sight", country_id: countryId })),
+      dishes
+    }));
+    pictures.catch(() => picturesByCountry.delete(countryId));
+    picturesByCountry.set(countryId, pictures);
+  }
+  return picturesByCountry.get(countryId);
 }
 
 const matches = (values, test) => values.some((value) => value && test(value.toLowerCase()));

@@ -1,0 +1,136 @@
+/* Depth and movement shared by every page. Loaded last. The device's "less motion" setting is respected in site.css. */
+
+/* Panels float a little above the land */
+:is(
+  .next-trip,
+  .trip-calendar,
+  .trip-card,
+  .trips-next,
+  .stay-card,
+  .plan-step,
+  .trip-preview,
+  .trip-starter,
+  .when li a,
+  .month-row,
+  .tool,
+  .dest-nav,
+  .country-index,
+  .photo-panel,
+  .photo-cards li,
+  .settings-section,
+  .hotel-finder .dest-map
+) {
+  box-shadow: var(--lift);
+}
+
+:is(.trip-card, .stay-card, .when li a, .tool-trips, .tool-share) {
+  transition: transform var(--move) var(--ease), box-shadow var(--move) var(--ease);
+}
+
+@media (hover: hover) {
+  :is(.trip-card, .stay-card, .when li a, .tool-trips, .tool-share):hover {
+    box-shadow: var(--lift-high);
+    transform: translateY(-4px);
+  }
+}
+
+/* The land shows through the bar at the top as it passes underneath */
+.site-header:not(.is-over-photo) {
+  border-bottom-color: rgba(18, 55, 46, 0.1);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(18px) saturate(1.5);
+}
+
+/* Covers drift closer while their photo is showing */
+.page-cover-photo img {
+  animation: cover-drift 9s linear both;
+}
+
+.page-cover-photo img.is-arriving {
+  animation: hero-wipe 1.1s var(--ease) both, cover-drift 9s linear both;
+}
+
+@keyframes cover-drift {
+  from {
+    scale: 1;
+  }
+
+  to {
+    scale: 1.09;
+  }
+}
+
+/* ── Night and day on the home page's map ────────────── */
+.hero-map {
+  --land: #2a6353;
+  --sea: #12382f;
+}
+
+.hero-map .world-night path {
+  fill: #04140f;
+  fill-opacity: 0.075;
+}
+
+.hero-map .world-land {
+  stroke: #4b9384;
+}
+
+.hero-map .world-night {
+  pointer-events: none;
+}
+
+.hero-words > .hero-daylight {
+  margin: 20px 0 0;
+  color: #cfe0d8;
+  font-size: 14px;
+}
+
+/* ── Photos that answer the scroll ───────────────────── */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* The wall comes together as it arrives, each photo opening from its own side */
+    .mosaic li {
+      animation: tile-open linear both;
+      animation-range: entry 0% entry 85%;
+      animation-timeline: view();
+    }
+
+    .mosaic li:nth-child(3n + 1) {
+      --from: inset(0 60% 0 0 round 6px);
+    }
+
+    .mosaic li:nth-child(3n + 2) {
+      --from: inset(70% 0 0 0 round 6px);
+    }
+
+    .mosaic li:nth-child(3n) {
+      --from: inset(0 0 0 60% round 6px);
+    }
+
+    /* Photos slide inside their frames, like a view past a window */
+    :is(.hotel-showcase-photo .photo-frame img:only-child, .explore-grid .place-card a > img) {
+      animation: window-drift linear both;
+      animation-timeline: view();
+    }
+  }
+}
+
+@keyframes tile-open {
+  from {
+    clip-path: var(--from);
+  }
+
+  to {
+    clip-path: inset(0 round 6px);
+  }
+}
+
+@keyframes window-drift {
+  from {
+    object-position: 50% 12%;
+  }
+
+  to {
+    object-position: 50% 88%;
+  }
+}

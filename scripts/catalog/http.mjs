@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-const CACHE_DIR = process.env.CATALOG_CACHE || join(tmpdir(), "travel-catalog-cache");
+export const CACHE_DIR = process.env.CATALOG_CACHE || join(tmpdir(), "travel-catalog-cache");
 const HEADERS = { "User-Agent": "travel-catalog-importer/1.0" };
 const PAUSE_MS = 1200;
 const MAX_ATTEMPTS = 7;
@@ -12,12 +12,12 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let nextRequestAt = 0;
 
 /** GETs JSON one request at a time, backing off when a source asks us to, and caches every answer. */
-export async function getJson(url) {
+export async function getJson(url, maxAttempts = MAX_ATTEMPTS) {
   mkdirSync(CACHE_DIR, { recursive: true });
   const cacheFile = join(CACHE_DIR, `${createHash("sha1").update(url).digest("hex")}.json`);
   if (existsSync(cacheFile)) return JSON.parse(readFileSync(cacheFile, "utf8"));
 
-  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     await wait(Math.max(0, nextRequestAt - Date.now()));
     nextRequestAt = Date.now() + PAUSE_MS;
     const response = await fetch(url, { headers: HEADERS });
@@ -111,12 +111,23 @@ export async function getItems(ids, props = "claims|labels|sitelinks") {
   return items;
 }
 
-/** Commons photos with their author and license. Files under licenses we can't reuse are left out. */
+/** Commons limits how often full-size originals can be loaded, so small photos use a standard preview size too. */
+function toPreviewUrl(url, width) {
+  const original = /^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/(\w\/\w\w)\/([^/]+)$/.exec(url);
+  const size = [1920, 1280, 960, 500, 330].find((option) => option < width);
+  if (!original || !size) return url;
+  return `https://thumb.wikimedia.org/wikipedia/commons/thumb/${original[1]}/${original[2]}/${size}px-${original[2]}${/\.tiff?$/i.test(original[2]) ? ".jpg" : ""}`;
+}
+
+/**
+ * Commons photos with their author and license. Files under licenses we can't reuse are left out.
+ * With a `width` of null, Commons isn't asked to prepare previews, which is far quicker for long lists.
+ */
 export async function getPhotos(files, width = 1280) {
   const photos = new Map();
   for (const batch of chunk([...new Set(files)], 40)) {
     const data = await queryAll("commons.wikimedia.org", {
-      prop: "imageinfo", iiprop: "url|size|mime|extmetadata", iiurlwidth: width,
+      prop: "imageinfo", iiprop: "url|size|mime|extmetadata", ...(width && { iiurlwidth: width }),
       iiextmetadatafilter: "Artist|LicenseShortName|LicenseUrl", titles: batch.map((file) => `File:${file}`).join("|"), redirects: 1
     });
     const aliases = new Map([...data.normalized, ...data.redirects].map((r) => [r.from, r.to]));
@@ -129,7 +140,7 @@ export async function getPhotos(files, width = 1280) {
       const license = meta.LicenseShortName?.value || "";
       if (!/^(CC|FAL|Public domain|No restrictions|Attribution)/i.test(license) || /\b(NC|ND)\b/.test(license)) continue;
       photos.set(file, {
-        url: (info.thumburl || info.url).split("?")[0],
+        url: toPreviewUrl((info.thumburl || info.url).split("?")[0], info.width),
         width: info.width,
         height: info.height,
         mime: info.mime,
@@ -141,4 +152,38 @@ export async function getPhotos(files, width = 1280) {
     }
   }
   return photos;
+}
+
+/** The opening paragraph of English Wikipedia articles. Returns Map(title -> { text, url }). */
+export async function getArticleIntros(titles) {
+  const intros = new Map();
+  for (const batch of chunk([...new Set(titles)], 20)) {
+    const { pages } = await queryAll("en.wikipedia.org", {
+      prop: "extracts|info", exintro: 1, explaintext: 1, exlimit: 20, inprop: "url", titles: batch.join("|")
+    });
+    for (const page of pages.values()) if (page.extract) intros.set(page.title, { text: page.extract, url: page.fullurl });
+  }
+  return intros;
+}
+
+const PARKED = /(sedo|hugedomains|dan|afternic|godaddy|parkingcrew|bodis|undeveloped|domainmarket|namecheap)\./i;
+
+/** False when a site is gone or its address is for sale. Sites that only refuse scripts count as alive. */
+export async function isLinkAlive(url) {
+  const cacheFile = join(CACHE_DIR, `link-${createHash("sha1").update(url).digest("hex")}.json`);
+  if (existsSync(cacheFile)) return JSON.parse(readFileSync(cacheFile, "utf8")).alive;
+  let alive = false;
+  for (let attempt = 1; attempt <= 2 && !alive; attempt += 1) {
+    try {
+      const response = await fetch(url, { headers: { ...HEADERS, Accept: "text/html" }, signal: AbortSignal.timeout(15000) });
+      const start = response.ok ? (await response.text()).slice(0, 5000) : "";
+      alive = ![404, 410].includes(response.status) && response.status < 500 && !PARKED.test(new URL(response.url).host) &&
+        !/domain (?:is|may be) for sale|buy this domain|domain has expired/i.test(start);
+      if ([404, 410].includes(response.status)) break;
+    } catch {
+      alive = false;
+    }
+  }
+  writeFileSync(cacheFile, JSON.stringify({ url, alive }));
+  return alive;
 }

@@ -1,3 +1,4 @@
+import { planFromGuide } from "./planner.js";
 import { formatTripDay, parseAmount } from "./tripUtils.js";
 
 // Ideas for days when we have no places to suggest, in morning / afternoon / evening order.
@@ -87,57 +88,29 @@ function departureDay(place) {
   };
 }
 
-const distance = (a, b) =>
-  Math.hypot(a.latitude - b.latitude, (a.longitude - b.longitude) * Math.cos((a.latitude * Math.PI) / 180));
-
-/** Removes and returns the place nearest to another, so one day stays in one part of town. */
-function takeNearest(places, origin) {
-  if (places.length === 0) return null;
-  const nearest = places.reduce((best, place) => (distance(place, origin) < distance(best, origin) ? place : best));
-  places.splice(places.indexOf(nearest), 1);
-  return nearest;
-}
-
-const toIdea = (place, category) => ({
-  name: place.name,
-  description: place.description,
-  category,
-  location: place.address
-});
-
 /**
- * Builds an editable first-draft itinerary without AI. Each day starts at one of the best-known sights
- * and stays near it. When there are no places left, days are filled from the traveler's preferences.
+ * Drafts a trip without AI. Destinations with a guide are planned from its places; anywhere else gets ideas
+ * that fit the traveler's interests, for them to make their own.
  */
-export function buildStarterDays({ places = [], name, startDate, dayCount, preferences = [] }) {
+export function buildStarterDays({ places = [], destination, stay, name, startDate, dayCount, preferences = [] }) {
   const town = name || "your destination";
-  const ofKind = (kind) => places.filter((place) => place.kind === kind);
-  const sights = [...ofKind("sight"), ...ofKind("activity")];
-  const restaurants = ofKind("food");
+  const total = Math.max(1, dayCount);
+  if (places.length > 0 && destination?.latitude != null) {
+    return planFromGuide({ places, name: town, origin: destination, startDate, dayCount: total, interests: preferences, stay });
+  }
+
   const chosen = preferences.filter((preference) => IDEAS[preference]);
   // Luxury ideas only appear when asked for
   const themes = [...new Set([...chosen, ...Object.keys(IDEAS).filter((theme) => theme !== "Luxury")])];
-  const total = Math.max(1, dayCount);
-
-  const middleDay = (index) => {
-    const themeAt = (offset) => themes[(index + offset) % themes.length];
-    const first = sights.shift();
-    const second = first && takeNearest(sights, first);
-    const dinner = first && takeNearest(restaurants, second || first);
-    const ideas = [
-      first ? toIdea(first, "Sightseeing") : IDEAS[themeAt(2)][0],
-      second ? toIdea(second, "Sightseeing") : IDEAS[themeAt(0)][1],
-      dinner ? toIdea(dinner, "Dining") : IDEAS[themeAt(1)][2]
-    ];
-    return {
-      title: first ? first.name : `${ideas[0].name} and more`,
-      activities: ideas.map((idea, slot) => createActivity(slot, idea, idea.location || town))
-    };
+  const openDay = (index) => {
+    const theme = themes[index % themes.length];
+    const ideas = [IDEAS[theme][0], IDEAS[themes[(index + 1) % themes.length]][1], IDEAS[theme][2]];
+    return { title: ideas[0].name, activities: ideas.map((idea, slot) => createActivity(slot, idea, town)) };
   };
 
   return Array.from({ length: total }, (_, index) => {
     const isLastDay = index === total - 1;
-    const plan = index === 0 ? arrivalDay(town) : isLastDay ? departureDay(town) : middleDay(index - 1);
+    const plan = index === 0 ? arrivalDay(town) : isLastDay ? departureDay(town) : openDay(index - 1);
     return {
       day: index + 1,
       title: plan.title,
@@ -174,7 +147,8 @@ export function normalizeDays(days, { name = "", startDate = "" } = {}) {
         category: activity.category || "Sightseeing",
         cost: parseAmount(activity.cost ?? activity.estimated_cost) ?? 0,
         notes: activity.notes || activity.tip || "",
-        is_custom: Boolean(activity.is_custom)
+        is_custom: Boolean(activity.is_custom),
+        ...(activity.place_id && { place_id: activity.place_id })
       };
     })
   }));

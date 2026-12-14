@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { CloudSun } from "lucide-react";
+import PhotoPanel from "./PhotoPanel";
 import { getWeatherForDestination } from "../services/weatherService.js";
 
 /** Parsed as local midnight, so the weekday doesn't shift with the visitor's time zone. */
@@ -32,21 +33,22 @@ export default function DestinationWeather({ destination }) {
       {!hasFailed && !weather && <p className="stays-message" role="status">Loading the forecast…</p>}
       {weather && (
         <>
-          <p className="weather-now">
-            <strong>{weather.current.temperature}°C</strong> now, {weather.current.condition.toLowerCase()}. Feels like{" "}
-            {weather.current.feelsLike}°C.
-          </p>
-          <ol className="weather-days">
-            {weather.forecast.map(({ icon: Icon = CloudSun, ...day }, index) => (
-              <li key={day.date}>
-                <span>{formatDay(day.date, index)}</span>
-                <Icon size={22} role="img" aria-label={day.condition} />
-                <span>
-                  <strong>{day.high}°</strong> {day.low}°
-                </span>
-              </li>
-            ))}
-          </ol>
+          <PhotoPanel className="weather-panel" photo={destination.image} caption={destination.name}>
+            <p className="weather-now">
+              <strong>{weather.current.temperature}°C</strong> {weather.current.condition}. Feels like {weather.current.feelsLike}°C.
+            </p>
+            <ol className="weather-days">
+              {weather.forecast.map(({ icon: Icon = CloudSun, ...day }, index) => (
+                <li key={day.date}>
+                  <span>{formatDay(day.date, index)}</span>
+                  <Icon size={22} role="img" aria-label={day.condition} />
+                  <span>
+                    <strong>{day.high}°</strong> {day.low}°
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </PhotoPanel>
           <p className="stays-credit">
             Forecast by{" "}
             <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>

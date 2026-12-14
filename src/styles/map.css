@@ -1,0 +1,213 @@
+/* The world map and the framed photos beside it. */
+@property --zoom {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+@property --x {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --y {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.world {
+  --zoom: 1;
+  --at-x: 50%;
+  --at-y: 50%;
+  --travel: 1500ms cubic-bezier(0.6, 0.05, 0.2, 1);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--sea);
+}
+
+.world-sheet {
+  position: absolute;
+  top: var(--at-y);
+  left: var(--at-x);
+  width: calc(2800px * var(--zoom));
+  height: calc(1500px * var(--zoom));
+  transform: translate(calc(var(--x) * var(--zoom) * -1px), calc(var(--y) * var(--zoom) * -1px));
+  transition: transform var(--travel);
+  overflow: visible;
+}
+
+/* On the smaller maps the size changes along with the place */
+.world.is-zooming {
+  transition: --zoom var(--travel);
+}
+
+.is-zooming .world-sheet {
+  transition: --x var(--travel), --y var(--travel), left var(--travel);
+}
+
+.world-grid {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.055);
+  vector-effect: non-scaling-stroke;
+}
+
+.world-land {
+  fill: var(--land);
+  stroke: var(--coast);
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.world-join {
+  stroke: var(--land);
+  stroke-width: 3;
+}
+
+/* ── Route ───────────────────────────────────────────── */
+.route-ahead,
+.route-travelled {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.route-ahead {
+  stroke: rgba(255, 255, 255, 0.4);
+  stroke-dasharray: 1 7;
+  stroke-width: 1.6;
+}
+
+.route-travelled {
+  stroke: var(--marigold);
+  stroke-dasharray: 1;
+  stroke-width: 2.4;
+  transition: stroke-dashoffset var(--travel);
+}
+
+.route-traveler {
+  r: calc(8px / var(--zoom));
+  fill: var(--marigold);
+  offset-rotate: 0deg;
+  stroke: var(--sea);
+  stroke-width: calc(3px / var(--zoom));
+  transition: offset-distance var(--travel);
+  pointer-events: none;
+}
+
+/* A route between two airports is drawn as soon as it's chosen */
+.route-map .route-travelled {
+  stroke-width: calc(3px / var(--zoom));
+  animation: route-draw var(--travel) backwards;
+}
+
+.route-map .route-traveler {
+  offset-distance: 100%;
+  animation: route-fly var(--travel) backwards;
+}
+
+@keyframes route-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes route-fly {
+  from {
+    offset-distance: 0%;
+  }
+}
+
+/* ── Places ──────────────────────────────────────────── */
+.map-place-dot {
+  r: calc(4.5px / var(--zoom));
+  fill: var(--sea);
+  stroke: #fff;
+  stroke-width: calc(2px / var(--zoom));
+  transition: r var(--quick), fill var(--quick);
+}
+
+.map-place-target {
+  r: calc(14px / var(--zoom));
+  fill: transparent;
+}
+
+.map-place text {
+  fill: #fff;
+  font-size: calc(15px / var(--zoom));
+  font-stretch: 84%;
+  font-weight: 500;
+  opacity: 0.75;
+  paint-order: stroke;
+  pointer-events: none;
+  stroke: var(--sea);
+  stroke-linejoin: round;
+  stroke-width: calc(4px / var(--zoom));
+  transform: translate(calc(15px / var(--zoom)), calc(5px / var(--zoom)));
+  transition: font-stretch var(--move) var(--ease), opacity var(--quick);
+}
+
+.map-place[data-side="left"] text {
+  text-anchor: end;
+  transform: translate(calc(-15px / var(--zoom)), calc(5px / var(--zoom)));
+}
+
+.map-place.is-pickable {
+  cursor: pointer;
+}
+
+.map-place.is-quiet .map-place-dot {
+  r: calc(2.6px / var(--zoom));
+  fill: #a9c4b9;
+  stroke: none;
+  animation: place-found 600ms var(--ease) backwards;
+}
+
+.map-place.is-quiet text,
+.map-place.is-ahead text {
+  opacity: 0;
+}
+
+.map-place.is-pickable:hover .map-place-dot {
+  r: calc(6px / var(--zoom));
+  fill: #fff;
+}
+
+.map-place.is-pickable:hover text,
+.map-place.is-active text {
+  opacity: 1;
+}
+
+.map-place.is-active text {
+  font-stretch: 118%;
+  font-weight: 600;
+}
+
+@keyframes place-found {
+  from {
+    r: 0;
+  }
+}
+
+/* ── Framed photos ───────────────────────────────────── */
+.photo-frame {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--land);
+}
+
+.photo-frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photo-frame img.is-arriving {
+  animation: hero-wipe 900ms var(--ease) both;
+}

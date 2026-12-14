@@ -11,6 +11,10 @@ const { VITE_SUPABASE_URL: url, SUPABASE_SECRET_KEY: key } = process.env;
 if (!url || !key) throw new Error("Set VITE_SUPABASE_URL and SUPABASE_SECRET_KEY first");
 const supabase = createClient(url, key, { auth: { persistSession: false } });
 
+// Hides every place until it's confirmed again below, so ones that have closed drop out
+const { error: hideError } = await supabase.from("places").update({ checked_with: null }).not("checked_with", "is", null);
+if (hideError) throw new Error(`places: ${hideError.message}`);
+
 // In this order, because places belong to destinations and destinations to countries
 for (const table of ["countries", "destinations", "places"]) {
   const rows = JSON.parse(readFileSync(`public/catalog/${table}.json`, "utf8"));

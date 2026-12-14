@@ -131,6 +131,68 @@ export function readDescription(markup, limit) {
   return text[0].toUpperCase() + text.slice(1) + (/[\p{L}\p{N}]$/u.test(text) ? "." : "");
 }
 
+// Opinions, slang and advice addressed to the reader, which don't belong in a reference text
+const INFORMAL = /!|\b(?:I|I'm|we|our|my|you|your|you'll|you're|guys?|locals?|awesome|yummy|delicious|tasty|cheap\w*|crappy|amazing\w*|super|tons|kinda|lovely|nice\w*|great|best|good|excellent|fantastic|fabulous|wonderful|incredibl[ey]|stunning|gorgeous|cute|cool|cozy|cosy|chic|hip|trendy|funky|friendly|helpful|decent|worth|must|don't|can't|isn't|won't|try|ask|beware|avoid|unfortunately|touristy|overpriced|expensive|pricey|affordable|reasonabl[ey]|value|budget|perfect\w*|pleasant|charming|beautiful\w*|pretty|very|really|quite|bit|lots?|fun|recommended|popular|famous|renowned|reputed)\b/i;
+
+/** Keeps the plain, factual sentences of a listing. */
+export function readFactualText(markup, limit) {
+  const text = readDescription(markup, 2000);
+  const factual = splitSentences(text).filter((sentence) => !INFORMAL.test(sentence) && /^\s*["'“‘]?[A-Z0-9]/.test(sentence));
+  // Without the sentence before it, "It also has..." makes no sense
+  while (factual.length && /^\s*(?:it|its|they|their|this|these|there|he|she|also|another|here|but|and|however)\b/i.test(factual[0])) factual.shift();
+  return keepSentences(factual.join("").trim(), limit);
+}
+
+// Praise and guesses that the list above lets through
+const SUBJECTIVE = /\b(?:hopefully|easily|probably|maybe|perhaps|seems?|feels?|somewhat|slightly|fairly|especially|ideal\w*|convenient\w*|competent|interesting|colou?rful|personable|extravagant\w*|flashy|quality|luxur\w*|elegan\w*|relax\w*|authentic|delightful|impressive|intimate|unique|picturesque|exotic|particular\w*|special|refined|contemporary|modern|stylish|noteworthy|exclusive|finest|fine|fresh|simple|spacious|comfortable|clean|quiet|busy|small|tiny|huge|little|only|considered|said|legendary|iconic|notable|known|well|better|bad|worse|worst|poor|rude|dents?|prefer\w*|enjoy|perhaps|however|but|though|although|should|could|may|might|can|see|check|just|all|every\w*|any|many|most|plenty|etc|low|high|rates?)\b/i;
+// Details that change without anyone updating the article
+const SHORT_LIVED = /%|www\.|\.com\b|\b(?:wi-?fi|wireless|internet|cards?|cash|discounts?|offers?|members?|website|online|book\w*|reserv\w*|menus?|daily|weekdays?|weekends?|week|open\w*|clos\w*|hours?|tickets?|admission|entry|entrance|fees?|free|price\w*|pay|staff|personnel|service|owners?|chef|manag\w*|breakfast|renovat\w*|refurbish\w*|recent\w*|current\w*|now|today|soon|newly|newest|latest|former\w*|used to|branch\w*|pick-?up|shuttle|airport|lockers?|towels?|TVs?|air-?condition\w*|a\/c|minutes?|min)\b/i;
+
+/** The sentences of a listing that are still likely to be true, without opinions or details that go out of date. */
+export function readLastingText(text, limit) {
+  const kept = [];
+  let wasDropped = true;
+  for (const sentence of splitSentences(text)) {
+    // "It also has..." makes no sense without the sentence before it
+    const needsContext = /^\s*(?:it|its|they|their|this|these|those|there|he|she|his|her|also|another|here|and|has|have|both|other|a second)\b/i.test(sentence);
+    const isKept = !SUBJECTIVE.test(sentence) && !SHORT_LIVED.test(sentence) && !(needsContext && wasDropped);
+    if (isKept) kept.push(sentence);
+    wasDropped = !isKept;
+  }
+  return keepSentences(kept.join("").trim(), limit);
+}
+
+const PRONUNCIATION = /\s*\((?=[^()]*(?:[^\p{Script=Latin}\p{N}\p{P}\p{S}\s]|\blit\.|\b(?:Japanese|French|Italian|Spanish|Catalan|German|Hindi|Arabic|Thai|Greek|Latin|Dutch|Portuguese|Konkani|Marathi|Malayalam|Turkish|Persian|Urdu|Sanskrit|Swahili|Indonesian|Balinese|Chinese|Romanian|Russian|Polish|Hebrew|Swiss German|Romansh)\b|pronounced|IPA|[ˈˌːəɪʊɔɛɑʒʃθŋɡ]|-[A-Z]{2,}|[A-Z]{2,}-))(?:[^()]|\([^()]*\))*\)/gu;
+
+/** The first sentences of a Wikipedia article, without its notes on pronunciation. */
+export function readIntro(text, limit) {
+  const clean = text.split(/\n+/)[0]
+    .replace(/\s*[[(]\s*[a-z]?\s*[\])]/g, "")
+    .replace(/\s*\(\s*\[[^\]]*\]\s*\)/g, "")
+    .replace(/\(\s*[A-Z-]{3,}\s*;\s*/g, "(")
+    .replace(PRONUNCIATION, "")
+    .replace(/\s*\((?:r|b|d|c|ca|fl)\.[^()]*\)/g, "")
+    .replace(/\s*\([^()]*:[^()]*\)/g, "")
+    .replace(/\(\s*[;,]\s*/g, "(")
+    .replace(/\s*\(\s*\)/g, "")
+    .replace(/\s+([,.;])/g, "$1")
+    .replace(/,\s*,/g, ",")
+    .replace(/\s+/g, " ")
+    .trim();
+  const sentences = [];
+  // "St. Peter" and "J. Smith" don't end a sentence
+  for (const part of splitSentences(clean)) {
+    if (/(?:\b(?:St|Mt|Dr|Mr|Mrs|Jr|Sr|No|Ft|vs|approx|ca?|lit|Sts|Ste|Ave|Blvd|U\.S|U\.K)|\b[A-Z])\.$/.test(sentences.at(-1) || "")) sentences[sentences.length - 1] += part;
+    else sentences.push(part);
+  }
+  let kept = sentences[0] || "";
+  for (const sentence of sentences.slice(1)) {
+    if ((kept + sentence).length > limit || DATED.test(sentence) || !/[.!?]["'”’)]?$/.test(sentence)) break;
+    kept += sentence;
+  }
+  return kept.trim();
+}
+
 /** The safety notice at the top of an article about a dangerous country, or null. */
 export function readWarning(text, limit) {
   const [box] = readTemplates(text.split(/^==/m)[0], ["warningbox"]);

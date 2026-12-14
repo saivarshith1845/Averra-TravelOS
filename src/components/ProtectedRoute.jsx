@@ -18,5 +18,5 @@ export function PublicOnlyRoute() {
   const { state } = useLocation();
 
   if (loading) return <LoadingState />;
-  return user ? <Navigate to={state?.from || "/home"} replace /> : <Outlet />;
+  return user ? <Navigate to={state?.from || "/home"} state={state?.from?.state} replace /> : <Outlet />;
 }

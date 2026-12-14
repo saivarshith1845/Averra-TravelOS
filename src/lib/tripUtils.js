@@ -36,6 +36,20 @@ export function formatTripDay(startDate, dayOffset) {
   return date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 }
 
+const PARTS = { weekday: { weekday: "short" }, longWeekday: { weekday: "long" }, day: { day: "numeric" }, month: { month: "short" }, longMonth: { month: "long" } };
+
+/** A day's date in pieces, for layouts that set them apart. Null when the trip has no dates. */
+export function splitTripDay(startDate, dayOffset) {
+  const date = parseLocalDate(startDate, dayOffset);
+  if (!date) return null;
+  return Object.fromEntries(Object.entries(PARTS).map(([name, format]) => [name, date.toLocaleDateString("en-US", format)]));
+}
+
+/** Whole days from today until a date. Negative once it has passed. */
+export function daysUntil(dateString, today = new Date()) {
+  return Math.round((Date.parse(dateString) - Date.parse(toDateInputValue(today))) / 86_400_000);
+}
+
 /** Readable range for a whole trip, such as "Jan 12 – Jan 18, 2027". */
 export function formatDateRange(startDate, endDate) {
   const start = parseLocalDate(startDate);
@@ -86,7 +100,8 @@ export function placeToActivity(place) {
     category: place.category || place.cuisine || "Sightseeing",
     cost: parseAmount(place.price) ?? 0,
     notes: "",
-    is_custom: true
+    is_custom: true,
+    ...(place.kind && { place_id: place.id })
   };
 }
 

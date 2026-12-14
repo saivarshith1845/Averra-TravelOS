@@ -2,10 +2,15 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Dialog from "./Dialog.jsx";
 import { tripService } from "../services/tripService";
-import { countTripDays } from "../lib/tripUtils.js";
+import { countTripDays, splitTripDay } from "../lib/tripUtils.js";
 
 const countDays = (trip) =>
   trip.days?.length || trip.itinerary?.length || countTripDays(trip.startDate, trip.endDate) || 1;
+
+function nameDay(trip, index) {
+  const date = splitTripDay(trip.startDate, index);
+  return date ? `${date.weekday} ${date.day} ${date.month}` : `Day ${index + 1}`;
+}
 
 export default function AddToTripModal({ place, onClose, onSuccess }) {
   const [trips, setTrips] = useState(null);
@@ -41,7 +46,7 @@ export default function AddToTripModal({ place, onClose, onSuccess }) {
     const result = await tripService.addPlaceToTrip(tripId, dayIndex, place);
     setIsSaving(false);
     if (result.success) {
-      onSuccess(`${place.name} added to day ${result.dayNumber}.`);
+      onSuccess(`${place.name} added to ${nameDay(trip, dayIndex)}.`);
       onClose();
     } else {
       setError(result.error || "That place wasn't added. Try again.");
@@ -73,7 +78,7 @@ export default function AddToTripModal({ place, onClose, onSuccess }) {
             Day
             <select value={dayIndex} onChange={(event) => setDayIndex(Number(event.target.value))}>
               {Array.from({ length: countDays(trip) }, (_, index) => (
-                <option key={index} value={index}>Day {index + 1}</option>
+                <option key={index} value={index}>{nameDay(trip, index)}</option>
               ))}
             </select>
           </label>

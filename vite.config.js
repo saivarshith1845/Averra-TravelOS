@@ -33,6 +33,10 @@ function itineraryApi(env) {
 
 export default defineConfig(({ mode }) => ({
   plugins: [react(), itineraryApi(loadEnv(mode, process.cwd(), ""))],
+  server: {
+    // Wait until a file is completely saved. Reading it halfway would serve an empty page until the next restart.
+    watch: { awaitWriteFinish: { stabilityThreshold: 120, pollInterval: 20 } }
+  },
   build: {
     rollupOptions: {
       output: {

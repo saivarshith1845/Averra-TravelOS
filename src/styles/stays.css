@@ -1,167 +1,433 @@
-/* Hotel search page and the "Where to stay" section on destination pages. */
-.stays-page {
-  max-width: 1240px;
-  margin: 0 auto;
-  color: #172033;
-}
-
-.stays-header h1 {
-  margin: 0 0 8px;
-  font-family: "Playfair Display", serif;
-  font-size: clamp(30px, 4vw, 42px);
-  font-weight: 500;
-}
-
-.stays-header p {
-  max-width: 60ch;
-  margin: 0 0 28px;
-  color: #5b6472;
-  font-size: 16px;
-}
-
-.stays-filters {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-  gap: 16px;
-  margin-bottom: 28px;
-  padding-bottom: 28px;
-  border-bottom: 1px solid #eae5de;
-}
-
-.stays-filters label {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.stays-filters select,
-.stays-filters input {
-  width: 100%;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid #ded9d1;
-  border-radius: 8px;
-  background: #fff;
-  color: #172033;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 400;
-}
-
-.stays-count,
-.stays-credit {
-  margin: 0 0 16px;
-  color: #5b6472;
-  font-size: 14px;
-}
-
+/* Hotel cards, the Hotels page and the Flights page. */
 .stays-credit {
   margin: 16px 0 0;
+  color: var(--muted);
   font-size: 13px;
 }
 
-.stays-credit a,
-.stay-card-links a {
-  color: #a8430f;
+.stays-credit a {
+  color: var(--ink);
 }
 
 .stays-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
   gap: 16px;
 }
 
 .stay-card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  padding: 20px;
-  border: 1px solid #eae5de;
-  border-radius: 12px;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
   background: #fff;
+  scroll-margin: 96px;
 }
 
-.stay-card-name {
-  margin: 0 0 8px;
-  color: #172033;
-  font-family: "Playfair Display", serif;
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.25;
+/* The one chosen on the map */
+.stay-card::after {
+  position: absolute;
+  inset: 0;
+  border: 0 solid var(--marigold);
+  border-radius: inherit;
+  content: "";
+  pointer-events: none;
+  transition: border-width var(--quick) var(--ease);
 }
 
-.stay-card-address {
+.stay-card.is-selected::after {
+  border-width: 4px;
+}
+
+.stay-card-photo {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--mist);
+}
+
+.stay-card-photo :is(img, .no-photo) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 1s var(--ease);
+}
+
+.stay-card:hover .stay-card-photo img {
+  transform: scale(1.04);
+}
+
+.stay-card-photo > span:not(.no-photo) {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  padding: 5px 12px;
+  border-radius: 0 var(--radius) 0 0;
+  background: #fff;
+  font-size: 13px;
+}
+
+.stay-card-words {
   display: flex;
-  gap: 6px;
+  flex: 1;
+  flex-direction: column;
+  padding: 22px 24px;
+}
+
+.stay-card h3 {
+  margin: 0 0 4px;
+  font-size: 23px;
+  font-stretch: 106%;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.stay-card p {
   margin: 0 0 12px;
-  color: #5b6472;
-  font-size: 14px;
-  line-height: 1.45;
-}
-
-.stay-card-address svg {
-  flex: none;
-  margin-top: 3px;
-}
-
-.stay-card-text {
-  margin: 0 0 16px;
-  color: #3d4554;
+  color: var(--text);
   font-size: 15px;
   line-height: 1.5;
+}
+
+.stay-card .stay-card-address {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.stay-card .stay-card-near {
+  margin-bottom: 18px;
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .stay-card-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
+  align-items: center;
+  gap: 8px 12px;
   margin-top: auto;
 }
 
-.stay-card-links a {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 32px;
+.stay-card-links :is(.button-primary, .button-secondary) {
+  padding: 0 16px;
   font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
 }
 
-.stay-card-links a:hover {
-  text-decoration: underline;
+.stay-card-links > :is(a, .text-button):not(.button-primary, .button-secondary) {
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 44px;
+  text-underline-offset: 4px;
 }
 
-.stay-card-plan,
+/* ── Hotel finder: the list beside its map ───────────── */
+.hotel-finder {
+  margin-top: 72px;
+}
+
+.hotel-finder .destination-picker {
+  margin: 0 0 12px;
+  padding: 4px 0 12px;
+}
+
+.hotel-finder .destination-picker button {
+  width: 128px;
+}
+
+.hotel-finder .destination-picker button > span {
+  height: 156px;
+}
+
+.hotel-finder-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 32px;
+  margin: 24px 0 16px;
+}
+
+.hotel-finder-bar p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.hotel-finder-bar strong {
+  margin-right: 10px;
+  color: var(--ink);
+  font-size: 28px;
+  font-stretch: 112%;
+  letter-spacing: -0.035em;
+}
+
+.hotel-finder-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.hotel-finder-layout > :only-child {
+  grid-column: 1 / -1;
+}
+
+.hotel-finder .dest-map {
+  border-radius: var(--radius-panel);
+}
+
+@media (min-width: 640px) {
+  .hotel-finder .stays-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hotel-finder .stay-card {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    min-height: 260px;
+  }
+
+  .hotel-finder .stay-card-photo {
+    aspect-ratio: auto;
+  }
+
+  .hotel-finder .stay-card-photo img {
+    position: absolute;
+    inset: 0;
+  }
+}
+
 .stays-button {
   min-height: 44px;
+  margin-top: 16px;
   padding: 0 16px;
-  border: 1px solid #ded9d1;
-  border-radius: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   background: #fff;
-  color: #172033;
+  color: var(--ink);
   font: inherit;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
 
-.stay-card-plan {
-  margin-top: 16px;
-}
-
-.stay-card-plan:hover,
 .stays-button:hover {
-  border-color: #172033;
-}
-
-.stays-button {
-  margin-top: 16px;
+  border-color: var(--ink);
 }
 
 .stays-message {
   padding: 32px 0;
-  color: #5b6472;
+  color: var(--muted);
   font-size: 15px;
+}
+
+/* ── Flights ─────────────────────────────────────────── */
+.flight-cover {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: clamp(520px, 76vh, 760px);
+  margin: -40px calc(50% - 50vw) 0;
+  overflow: hidden;
+  background: var(--sea);
+  color: #fff;
+}
+
+.flight-cover .route-map {
+  inset: 0 0 0 34%;
+}
+
+.flight-cover-words {
+  position: relative;
+  z-index: 1;
+  width: min(1240px, 100% - 64px);
+  margin: 0 auto;
+  padding: 48px 0 100px;
+  pointer-events: none;
+}
+
+.flight-cover-words > * {
+  pointer-events: auto;
+}
+
+.flight-cover h1 {
+  margin: 0;
+  font-size: clamp(48px, 8vw, 118px);
+  font-stretch: 120%;
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 0.94;
+}
+
+.flight-cover h2 {
+  margin: 28px 0 6px;
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.flight-cover p {
+  max-width: 36ch;
+  margin: 0 0 24px;
+  color: #cfe0d8;
+}
+
+.flight-cover :focus-visible {
+  outline-color: var(--marigold);
+}
+
+.trip-starter.flight-form {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.trip-starter.flight-form.is-one-way {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.flight-form select {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 400;
+}
+
+/* How far everywhere else is, as lines on one scale */
+.flight-reach ol {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 56px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flight-reach button {
+  display: grid;
+  grid-template-columns: 84px 124px minmax(0, 1fr) 84px;
+  gap: 16px;
+  align-items: center;
+  width: 100%;
+  min-height: 72px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 17px;
+  text-align: left;
+}
+
+.flight-reach button > :is(img, .no-photo) {
+  width: 84px;
+  height: 60px;
+  border-radius: var(--radius);
+  object-fit: cover;
+}
+
+.flight-reach-city {
+  font-stretch: 84%;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: font-stretch var(--move) var(--ease);
+}
+
+.flight-reach button > span:last-child {
+  color: var(--muted);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.flight-reach-line {
+  position: relative;
+  height: 2px;
+  background: #b4cbc1;
+}
+
+.flight-reach-line::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--share) * 100%);
+  background: var(--ink);
+  content: "";
+  transition: width 900ms var(--ease);
+}
+
+.flight-reach-line::after {
+  position: absolute;
+  top: -5px;
+  left: calc(var(--share) * 100% - 6px);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ink);
+  content: "";
+  transition: left 900ms var(--ease), background-color var(--quick), transform var(--quick) var(--ease);
+}
+
+.flight-reach button:hover .flight-reach-line::after {
+  transform: scale(1.4);
+}
+
+.flight-reach [aria-pressed="true"] .flight-reach-city {
+  font-stretch: 108%;
+  font-weight: 600;
+}
+
+.flight-reach [aria-pressed="true"] .flight-reach-line::after {
+  background: var(--marigold-deep);
+  transform: scale(1.4);
+}
+
+@media (max-width: 900px) {
+  .hotel-finder-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hotel-finder-bar .explore-search {
+    flex-basis: 100%;
+  }
+
+  .flight-cover {
+    align-items: flex-end;
+    min-height: 600px;
+    margin-top: -28px;
+  }
+
+  .flight-cover .route-map {
+    inset: 0 0 52%;
+  }
+
+  .flight-cover-words {
+    width: calc(100% - 40px);
+    padding: 0 0 60px;
+  }
+
+  .trip-starter.flight-form,
+  .trip-starter.flight-form.is-one-way {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .flight-reach ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .flight-reach button {
+    grid-template-columns: 64px 104px minmax(0, 1fr) 68px;
+    gap: 12px;
+  }
+
+  .flight-reach button > :is(img, .no-photo) {
+    width: 64px;
+    height: 48px;
+  }
 }

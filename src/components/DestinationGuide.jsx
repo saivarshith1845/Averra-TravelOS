@@ -1,7 +1,12 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { MapPin, Plus } from "lucide-react";
+import CaptionedPhoto from "./CaptionedPhoto.jsx";
 import DestinationMap from "./DestinationMap.jsx";
-import PlacesCredit from "./PlacesCredit.jsx";
+import PlaceFacts from "./PlaceFacts.jsx";
+import PlacesCredit, { sourceName } from "./PlacesCredit.jsx";
+import { scrollBehavior } from "../lib/motion.js";
+import { photosForPlaces } from "../lib/pictures.js";
+import { usePictures } from "../lib/usePictures.js";
 import { usePlaces } from "../lib/usePlaces.js";
 
 const KINDS = ["sight", "activity", "food"];
@@ -18,19 +23,27 @@ export default function DestinationGuide({ destination, onAddToTrip }) {
   const [chosenKind, setChosenKind] = useState(null);
   const [showAll, setShowAll] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
+  const [pointedId, setPointedId] = useState(null);
 
   const tabs = TABS.filter(([kind]) => places.some((place) => place.kind === kind));
   const [kind, , category] = tabs.find(([name]) => name === chosenKind) || tabs[0] || [];
   const ofKind = useMemo(() => places.filter((place) => place.kind === kind), [places, kind]);
   const visiblePlaces = useMemo(() => (showAll ? ofKind : ofKind.slice(0, PREVIEW_COUNT)), [ofKind, showAll]);
 
+  const country = usePictures(destination);
+  const photos = useMemo(() => {
+    const sights = places.filter((place) => place.photo && place.kind !== "food");
+    return photosForPlaces(ofKind, { sights: sights.length ? sights : country.sights, dishes: country.dishes });
+  }, [places, ofKind, country]);
+  const lent = visiblePlaces.map((place) => photos.get(place.id)?.from).filter(Boolean);
+
   const selectFromMap = useCallback((id) => {
     setSelectedId(id);
-    document.getElementById(id)?.scrollIntoView({ block: "nearest" });
+    document.getElementById(id)?.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
   }, []);
 
   return (
-    <section className="dest-section">
+    <section className="dest-section" id="guide">
       <h2 className="dest-heading">What to see and do</h2>
       {status === "loading" && <p className="stays-message" role="status">Loading places…</p>}
       {status === "error" && (
@@ -64,18 +77,26 @@ export default function DestinationGuide({ destination, onAddToTrip }) {
         <div className="guide-layout">
           <div>
             <ul className="guide-list">
-              {visiblePlaces.map((place) => (
-                <li key={place.id} id={place.id} className={place.id === selectedId ? "is-selected" : ""}>
+              {visiblePlaces.map((place, index) => (
+                <li
+                  key={place.id}
+                  id={place.id}
+                  className={[index === 0 && "is-lead", place.id === selectedId && "is-selected"].filter(Boolean).join(" ")}
+                  onPointerEnter={() => setPointedId(place.id)}
+                  onPointerLeave={() => setPointedId(null)}
+                >
+                  {photos.get(place.id) && (
+                    <CaptionedPhoto url={photos.get(place.id).photo.url} width={index === 0 ? 960 : 500} caption={photos.get(place.id).caption} />
+                  )}
                   <div>
-                    <h3>
-                      {place.website ? (
-                        <a href={place.website} target="_blank" rel="noopener noreferrer">{place.name}</a>
-                      ) : (
-                        place.name
-                      )}
-                    </h3>
+                    <h3>{place.name}</h3>
+                    <PlaceFacts facts={place.facts} />
                     <p>{place.description}</p>
                     {place.address && <p className="guide-address">{place.address}</p>}
+                    <p className="guide-links">
+                      {place.website && <a href={place.website} target="_blank" rel="noopener noreferrer">Website</a>}
+                      <a href={place.source_url} target="_blank" rel="noopener noreferrer">{sourceName(place.source_url)}</a>
+                    </p>
                   </div>
                   <div className="guide-actions">
                     <button
@@ -101,13 +122,14 @@ export default function DestinationGuide({ destination, onAddToTrip }) {
             {visiblePlaces.length < ofKind.length && (
               <button type="button" className="stays-button" onClick={() => setShowAll(true)}>Show all {ofKind.length}</button>
             )}
-            <PlacesCredit places={ofKind} />
+            <PlacesCredit places={[...new Set([...visiblePlaces, ...lent])]} />
           </div>
           <DestinationMap
             latitude={destination.latitude}
             longitude={destination.longitude}
             places={visiblePlaces}
             selectedId={selectedId}
+            pointedId={pointedId}
             onSelect={selectFromMap}
             destinationName={destination.name}
           />

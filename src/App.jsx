@@ -1,9 +1,11 @@
 import React, { Suspense, lazy } from "react";
-import { Navigate, Routes, Route } from "react-router-dom";
+import { Navigate, Outlet, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { ProtectedRoute, PublicOnlyRoute } from "./components/ProtectedRoute";
 import AppLayout from "./components/AppLayout";
 import CatalogGate from "./components/CatalogGate";
+import ScrollToTop from "./components/ScrollToTop";
+import Terrain from "./components/Terrain";
 import { LoadingState, NotFoundPage } from "./components/UXStates";
 import LandingPage from "./pages/LandingPage";
 
@@ -26,11 +28,14 @@ const FlightDiscoveryPage = lazy(() => import("./pages/FlightDiscoveryPage"));
 export default function App() {
   return (
     <AuthProvider>
-      <CatalogGate>
-        <Suspense fallback={<LoadingState />}>
-          <Routes>
-            {/* Public landing page & shared trips */}
-            <Route path="/" element={<LandingPage />} />
+      <ScrollToTop />
+      <Terrain />
+      <Suspense fallback={<LoadingState />}>
+        <Routes>
+          {/* The landing page draws before the catalog has loaded */}
+          <Route path="/" element={<LandingPage />} />
+
+          <Route element={<CatalogGate><Outlet /></CatalogGate>}>
             <Route path="/shared-trip/:shareToken" element={<SharedTripPage />} />
 
             {/* The emailed reset link signs the visitor in, so this can't be a signed-out-only route */}
@@ -42,26 +47,30 @@ export default function App() {
               <Route path="/signup" element={<SignupPage />} />
             </Route>
 
+            {/* Looking around doesn't need an account */}
+            <Route element={<AppLayout />}>
+              <Route path="/explore" element={<ExplorePage />} />
+              <Route path="/destination/:id" element={<DestinationDetailPage />} />
+              <Route path="/hotels" element={<HotelDiscoveryPage />} />
+              <Route path="/flights" element={<FlightDiscoveryPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+
             {/* Protected routes requiring authentication */}
             <Route element={<ProtectedRoute />}>
               <Route element={<AppLayout />}>
                 <Route path="/home" element={<DashboardPage />} />
-                <Route path="/explore" element={<ExplorePage />} />
-                <Route path="/destination/:id" element={<DestinationDetailPage />} />
-                <Route path="/hotels" element={<HotelDiscoveryPage />} />
-                <Route path="/flights" element={<FlightDiscoveryPage />} />
                 <Route path="/plan" element={<PlanTripPage />} />
                 <Route path="/trip/:id" element={<TripDetailPage />} />
                 <Route path="/trips" element={<TripsPage />} />
                 <Route path="/saved" element={<SavedPage />} />
                 <Route path="/profile" element={<Navigate to="/settings" replace />} />
                 <Route path="/settings" element={<SettingsPage />} />
-                <Route path="*" element={<NotFoundPage />} />
               </Route>
             </Route>
-          </Routes>
-        </Suspense>
-      </CatalogGate>
+          </Route>
+        </Routes>
+      </Suspense>
     </AuthProvider>
   );
 }

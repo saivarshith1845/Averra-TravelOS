@@ -4,14 +4,21 @@ import { Heart } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { NotFoundPage } from "../components/UXStates";
 import AddToTripModal from "../components/AddToTripModal";
+import CountrySights from "../components/CountrySights";
 import DestinationCard from "../components/DestinationCard";
 import DestinationClimate from "../components/DestinationClimate";
 import DestinationGuide from "../components/DestinationGuide";
 import DestinationHotels from "../components/DestinationHotels";
 import DestinationWeather from "../components/DestinationWeather";
 import PhotoCredit from "../components/PhotoCredit";
+import PhotoPanel from "../components/PhotoPanel";
 import PlacePhoto from "../components/PlacePhoto";
+import PlacesCredit, { sourceName } from "../components/PlacesCredit";
 import { getDestinationById, getDestinations, getDestinationsIn } from "../services/catalogService.js";
+import { scrollBehavior } from "../lib/motion.js";
+import { photoAt } from "../lib/photos.js";
+import { usePictures } from "../lib/usePictures.js";
+import { usePlaces } from "../lib/usePlaces.js";
 import { findAirport } from "../services/flightService.js";
 import { tripService } from "../services/tripService.js";
 
@@ -34,18 +41,20 @@ const formatLanguages = (languages = []) =>
 const formatPopulation = (population) =>
   new Intl.NumberFormat("en-US", { notation: "compact", maximumSignificantDigits: 3 }).format(population);
 
+function glideTo(event, id) {
+  event.preventDefault();
+  document.getElementById(id).scrollIntoView({ behavior: scrollBehavior() });
+}
+
 export default function DestinationDetailPage() {
   const { id } = useParams();
   const destination = useMemo(() => getDestinationById(id), [id]);
 
-  // Braces matter: newer browsers return a promise here, which React would take for a cleanup function
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [id]);
-
   if (!destination) return <NotFoundPage />;
   return <DestinationPage key={destination.id} destination={destination} />;
 }
+
+const SIGHTS = ["sight"];
 
 function DestinationPage({ destination }) {
   const navigate = useNavigate();
@@ -54,10 +63,25 @@ function DestinationPage({ destination }) {
   const [placeToAdd, setPlaceToAdd] = useState(null);
   const [toast, setToast] = useState("");
 
+
   const { isCountryView } = destination;
+  const pictures = usePictures(destination);
+  const { places } = usePlaces(isCountryView ? null : destination.id, SIGHTS);
+  // The guide opens with the first sights, so these panels show later ones
+  const photographed = places.filter((place) => place.photo);
+  const [yearPicture, flightPicture] = [photographed.at(-1), photographed.at(-2)];
+  const standIn = destination.image ? null : pictures.sights.find((sight) => sight.country_id === destination.id);
+  const cover = destination.image || standIn?.photo.url;
   const isSaved = isFavorite(destination.id);
   const airport = findAirport(destination.id);
   const related = isCountryView ? getDestinationsIn(destination.id) : findRelated(destination);
+  const sections = [
+    ["guide", "See, do and eat"],
+    ["stay", "Where to stay"],
+    ["weather", "Weather now"],
+    destination.climate && ["year", "Through the year"],
+    airport && ["flights", "Getting there"]
+  ].filter(Boolean);
   const facts = [
     ["Capital", destination.capital],
     ["Official languages", formatLanguages(destination.languages)],
@@ -91,88 +115,101 @@ function DestinationPage({ destination }) {
   };
 
   return (
-    <div className="dest-page">
+    <div className="dest-page" data-path={`/destination/${destination.id}`}>
       {toast && <div className="toast-notification" role="status">{toast}</div>}
       {placeToAdd && (
         <AddToTripModal place={placeToAdd} onClose={() => setPlaceToAdd(null)} onSuccess={setToast} />
       )}
 
-      <PlacePhoto className="dest-photo" src={destination.image} main />
-      <PhotoCredit photo={destination.photo} />
+      <header className={cover ? "place-hero" : "place-hero is-plain"}>
+        <PlacePhoto src={photoAt(cover, 1920)} preview={photoAt(cover, 960)} main />
+        <div className="place-hero-words">
+          <div>
+            <h1>{destination.name}</h1>
+            {!isCountryView && (
+              <p>
+                <Link to={`/explore?search=${encodeURIComponent(destination.country)}`}>{destination.country}</Link>
+              </p>
+            )}
+          </div>
+          <div className="dest-actions">
+            <Link className="button-primary" to={`/plan?destination=${destination.id}`}>Plan a trip</Link>
+            {savedTripId && <Link className="button-secondary" to={`/trip/${savedTripId}`}>Open your trip</Link>}
+            <button type="button" className="button-secondary" aria-pressed={isSaved} onClick={handleSave}>
+              <Heart className="heart" size={17} fill={isSaved ? "currentColor" : "none"} aria-hidden="true" />
+              {isSaved ? "Saved" : "Save"}
+            </button>
+          </div>
+        </div>
+      </header>
+      <PhotoCredit photo={destination.photo || standIn?.photo} />
 
-      <header className="dest-intro">
+      <div className="dest-intro">
         <div>
-          <h1>{destination.name}</h1>
-          {!isCountryView && (
-            <p className="dest-country">
-              <Link to={`/explore?search=${encodeURIComponent(destination.country)}`}>{destination.country}</Link>
-            </p>
-          )}
           <p className="dest-description">{destination.description}</p>
           {destination.source_url && (
             <p className="stays-credit">
-              From <a href={destination.source_url}>Wikivoyage</a>, shortened,{" "}
+              From <a href={destination.source_url}>{sourceName(destination.source_url)}</a>, shortened,{" "}
               <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>
             </p>
           )}
         </div>
-        <div className="dest-actions">
-          <Link className="button-primary" to={`/plan?destination=${destination.id}`}>Plan a trip</Link>
-          {savedTripId && <Link className="button-secondary" to={`/trip/${savedTripId}`}>Open your trip</Link>}
-          <button type="button" className="button-secondary" aria-pressed={isSaved} onClick={handleSave}>
-            <Heart size={17} fill={isSaved ? "currentColor" : "none"} aria-hidden="true" />
-            {isSaved ? "Saved" : "Save"}
-          </button>
-        </div>
-      </header>
+        {facts.length > 0 && (
+          <dl className="dest-facts">
+            {facts.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </div>
 
       {destination.warning && (
         <section className="travel-warning" aria-labelledby="warning-title">
           <h2 id="warning-title">Safety warning</h2>
           <p>{destination.warning}</p>
           <p>
-            From <a href={destination.source_url}>Wikivoyage</a>, and it may have changed. Check your own government's
+            From <a href={destination.guide_url || destination.source_url}>Wikivoyage</a>, and it may have changed. Check your own government's
             travel advice before you book anything.
           </p>
         </section>
       )}
 
-      {facts.length > 0 && (
-        <dl className="dest-facts">
-          {facts.map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-
+      {isCountryView && <CountrySights country={destination} onAddToTrip={setPlaceToAdd} />}
       {!isCountryView && (
         <>
+          <nav className="dest-nav" aria-label={`${destination.name} guide`}>
+            {sections.map(([id, label]) => <a key={id} href={`#${id}`} onClick={(event) => glideTo(event, id)}>{label}</a>)}
+          </nav>
           <DestinationGuide destination={destination} onAddToTrip={setPlaceToAdd} />
-          <section className="dest-section">
+          <section className="dest-section" id="stay">
             <DestinationHotels
               destination={destination}
               onPlan={(stay) => navigate(`/plan?destination=${destination.id}`, { state: { stay } })}
             />
           </section>
-          <section className="dest-section">
+          <section className="dest-section" id="weather">
             <DestinationWeather destination={destination} />
           </section>
           {destination.climate && (
-            <section className="dest-section">
-              <DestinationClimate destination={destination} />
+            <section className="dest-section" id="year">
+              <DestinationClimate destination={destination} picture={yearPicture} />
+              {!airport && yearPicture && <PlacesCredit places={[yearPicture]} />}
             </section>
           )}
         </>
       )}
 
       {airport && (
-        <section className="dest-section">
+        <section className="dest-section" id="flights">
           <h2 className="dest-heading">Getting there</h2>
-          <p className="dest-text">Flights for {destination.name} are listed under {airport.code}.</p>
-          <Link className="button-secondary" to={`/flights?destination=${destination.id}`}>Look up flights</Link>
+          <PhotoPanel className="flights-panel" photo={flightPicture?.photo.url} caption={flightPicture?.name}>
+            <p>Flights for {destination.name} are listed under {airport.code}.</p>
+            <Link className="button-secondary" to={`/flights?destination=${destination.id}`}>Look up flights</Link>
+          </PhotoPanel>
+          <PlacesCredit places={[destination.climate && yearPicture, flightPicture].filter(Boolean)} />
         </section>
       )}
 

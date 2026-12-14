@@ -1,98 +1,90 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import LandingDay from "../components/LandingDay";
+import LandingHero from "../components/LandingHero";
+import LandingTools from "../components/LandingTools";
+import PlacesCredit from "../components/PlacesCredit";
 import SiteFooter from "../components/SiteFooter";
 import SiteHeader from "../components/SiteHeader";
-import PlacePhoto from "../components/PlacePhoto";
-import { getDestinationById } from "../services/catalogService.js";
+import DestinationPanels from "../components/showcase/DestinationPanels";
+import ExperienceRow from "../components/showcase/ExperienceRow";
+import HotelShowcase from "../components/showcase/HotelShowcase";
+import SightMosaic from "../components/showcase/SightMosaic";
+import { ErrorState } from "../components/UXStates";
+import { SHOWCASE_EXPERIENCES, SHOWCASE_HOTELS, SHOWCASE_SIGHTS } from "../data/showcase.js";
+import { getDestinations, isCatalogLoaded, loadCatalog } from "../services/catalogService.js";
 
-const FEATURED_IDS = ["kyoto", "rome", "paris", "bali", "new-york", "goa"];
+const CREDITED = [...SHOWCASE_SIGHTS, ...SHOWCASE_EXPERIENCES, ...SHOWCASE_HOTELS];
 
-// An example of the plans people build, using places from the Kyoto guide
-const EXAMPLE_DAY = [
-  ["8:00 AM", "Fushimi Inari Taisha", "Walk up through the vermilion gates before the crowds arrive."],
-  ["12:30 PM", "Nishiki Market", "Lunch from the stalls: seafood, pickles and sweets."],
-  ["3:00 PM", "Kinkaku-ji", "The gold-leafed temple above its pond."],
-  ["6:30 PM", "Gion", "An evening walk past the wooden teahouses."]
-];
+/** The list of destinations, loaded after the page has drawn. */
+function useCatalog() {
+  const [status, setStatus] = useState(() => (isCatalogLoaded() ? "ready" : "loading"));
 
-const FEATURES = [
-  [
-    "A draft you can argue with",
-    "Give Averra your dates and what you like. It suggests a day-by-day plan, and you move, swap or delete anything in it."
-  ],
-  ["Maps and weather in the same place", "Every destination has a map and a five-day forecast, so you can plan around the rain."],
-  ["Easy to pass around", "Send the plan to whoever's coming with one link, or print it for the flight."]
-];
+  const load = () => {
+    setStatus("loading");
+    loadCatalog()
+      .then(() => setStatus("ready"))
+      .catch(() => setStatus("error"));
+  };
+  useEffect(() => {
+    if (!isCatalogLoaded()) load();
+  }, []);
+
+  return { status, retry: load };
+}
 
 export default function LandingPage() {
-  const featured = FEATURED_IDS.map(getDestinationById).filter(Boolean);
+  const { status, retry } = useCatalog();
+  const isReady = status === "ready";
+
   return (
-    <div className="site">
-      <SiteHeader />
+    <div className="site landing">
+      <SiteHeader isOverPhoto />
       <main>
-        <section className="landing-intro">
-          <h1>Plan the trip you keep talking about</h1>
+        <LandingHero />
+        {isReady && (
+          <DestinationPanels
+            title="Explore destinations"
+            destinations={getDestinations()}
+            link={<Link to="/explore">See all {getDestinations().length}</Link>}
+          />
+        )}
+        {status === "loading" && <div className="panels-waiting" aria-hidden="true" />}
+        {status === "error" && (
+          <ErrorState title="The destinations didn't load" description="Check your connection and try again." onRetry={retry} />
+        )}
+
+        <SightMosaic sights={SHOWCASE_SIGHTS} title="Sights worth the journey" intro="Open one for a guide to everything around it." />
+        <ExperienceRow experiences={SHOWCASE_EXPERIENCES} title="Things to do when you're there" />
+        <HotelShowcase
+          hotels={SHOWCASE_HOTELS}
+          title="Explore hotels"
+          intro="A Dutch palace in Kochi, a railway hotel in London, a lodge between two lakes in the Andes. Rates open on Google Hotels."
+        />
+        <LandingDay />
+        <LandingTools />
+
+        <section className="checked">
+          <h2>Every place has two sources</h2>
           <div>
-            <p>Choose a place and your dates. Averra gives you a plan for each day, and you make it yours.</p>
-            <div className="dest-actions">
-              <Link className="button-primary" to="/signup">Start planning</Link>
-              <Link className="button-secondary" to="/explore">Look at destinations</Link>
-            </div>
-          </div>
-        </section>
-        <figure className="landing-photo">
-          <img src="/images/santorini-hero.jpg" width="1600" height="1109" alt="White and pastel houses stepping down a hillside to the sea at dusk" />
-          <figcaption>Oia, Santorini</figcaption>
-        </figure>
-
-        <section className="landing-section">
-          <div className="section-head">
-            <h2>Places to start with</h2>
-            <Link to="/explore">See all destinations</Link>
-          </div>
-          <ul className="landing-places">
-            {featured.map((place) => (
-              <li key={place.id}>
-                <Link to={`/destination/${place.id}`}>
-                  <PlacePhoto src={place.image} />
-                  <h3>{place.name}</h3>
-                  <p>{place.country}</p>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="landing-example">
-          <div>
-            <h2>One day in Kyoto</h2>
-            <p>This is what a plan looks like. Times, places and notes are all yours to change.</p>
-            <ol className="trip-activities">
-              {EXAMPLE_DAY.map(([time, name, note]) => (
-                <li key={name} className="trip-activity is-readonly">
-                  <p className="trip-activity-time">{time}</p>
-                  <div className="trip-activity-body">
-                    <h3>{name}</h3>
-                    <p>{note}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
+            <p>
+              The places in our guides come from Wikivoyage and Wikipedia, and each one is checked against a second source.
+              Restaurants and hotels have to be in <a href="https://overturemaps.org/">Overture Maps</a>, a worldwide
+              record of businesses, and not marked as closed. Sights have to be there or on{" "}
+              <a href="https://www.wikidata.org/">Wikidata</a>. Nothing is sponsored.
+            </p>
+            <PlacesCredit places={CREDITED} />
           </div>
         </section>
 
-        <section className="landing-section landing-features">
-          {FEATURES.map(([title, text]) => (
-            <div key={title}>
-              <h2>{title}</h2>
-              <p>{text}</p>
-            </div>
-          ))}
-        </section>
-
-        <section className="landing-section landing-close">
-          <h2>Got somewhere in mind?</h2>
-          <Link className="button-primary" to="/signup">Start planning</Link>
+        <section className="closing">
+          <div className="closing-photo">
+            <img src="https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=2000&q=80" alt="" loading="lazy" />
+          </div>
+          <div className="closing-words">
+            <h2>Where to next?</h2>
+            <Link className="button-primary" to="/plan">Plan a trip</Link>
+          </div>
         </section>
       </main>
       <SiteFooter />

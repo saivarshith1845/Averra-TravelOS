@@ -1,0 +1,1235 @@
+/* A planned trip: its cover, the line of dates, the overview, and one day at a time. */
+
+/* ── Action menu ─────────────────────────────────────── */
+.menu {
+  position: relative;
+}
+
+.menu-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--ink);
+  transition: border-color var(--quick);
+}
+
+.menu-button:hover,
+.menu-button[aria-expanded="true"] {
+  border-color: var(--ink);
+}
+
+.menu-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 60;
+  display: grid;
+  min-width: 232px;
+  max-height: 420px;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+  box-shadow: 0 14px 34px -10px rgba(13, 43, 36, 0.36);
+  color: var(--ink);
+  transform-origin: 100% 0;
+  animation: menu-in 200ms var(--ease);
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+.menu-list button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font-size: 15px;
+  text-align: left;
+}
+
+.menu-list button:not(:disabled):hover,
+.menu-list button:focus-visible {
+  background: var(--pale-land);
+}
+
+.menu-list button:disabled {
+  color: var(--muted);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.menu-list .is-danger {
+  color: var(--danger);
+}
+
+.menu-list p {
+  margin: 8px 12px 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* ── Cover ───────────────────────────────────────────── */
+.trip-page {
+  color: var(--ink);
+}
+
+.trip-cover {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: clamp(440px, 64vh, 640px);
+  margin: -40px calc(50% - 50vw) 0;
+  overflow: hidden;
+  background: var(--ink);
+  color: #fff;
+}
+
+/* The photo comes out of the dark on the right, so the words never sit on it */
+.trip-cover > :is(img, .captioned-photo) {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 66%;
+  height: 100%;
+  object-fit: cover;
+  mask-image: linear-gradient(to right, transparent, #000 46%);
+  animation: cover-in 1.4s var(--ease) both;
+}
+
+@keyframes cover-in {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+
+.trip-cover::before {
+  position: absolute;
+  inset: 0;
+  background: #3d7a68;
+  content: "";
+  mask: url("/contours.svg") 0 0 / 1300px;
+  opacity: 0.55;
+}
+
+.trip-cover-words {
+  position: relative;
+  width: 100%;
+  max-width: 1304px;
+  margin: 0 auto;
+  padding: 48px 32px;
+}
+
+.trip-cover h1 {
+  max-width: 12ch;
+  margin: 0 0 28px;
+  font-size: clamp(44px, 7vw, 104px);
+  font-stretch: 118%;
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 0.95;
+  overflow-wrap: break-word;
+}
+
+.trip-back {
+  margin: 0 0 20px;
+  font-size: 15px;
+}
+
+.trip-back a {
+  color: #cfe0d8;
+  text-underline-offset: 4px;
+}
+
+.trip-cover dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  margin: 0 0 32px;
+}
+
+.trip-cover dt {
+  color: #a9c4b9;
+  font-size: 14px;
+}
+
+.trip-cover dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.trip-cover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.trip-cover-actions .button-on-photo {
+  gap: 8px;
+  background: var(--ink);
+}
+
+.trip-cover-actions .button-on-photo:hover {
+  background: #fff;
+}
+
+.trip-cover .menu-button {
+  border-color: rgba(255, 255, 255, 0.7);
+  background: var(--ink);
+  color: #fff;
+}
+
+/* The cover clips its photo, so its menu opens upwards */
+.trip-cover .menu-list {
+  top: auto;
+  bottom: calc(100% + 6px);
+  transform-origin: 100% 100%;
+}
+
+.trip-cover :focus-visible {
+  outline-color: var(--marigold);
+}
+
+.trip-cover .menu-list :focus-visible {
+  outline-color: var(--ink);
+}
+
+.trip-countdown {
+  position: absolute;
+  top: 32px;
+  right: max(32px, calc((100vw - 1240px) / 2));
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  background: var(--marigold);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.trip-countdown strong {
+  font-size: 22px;
+  font-stretch: 115%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+/* ── The line of dates ───────────────────────────────── */
+.trip-plan {
+  max-width: 1240px;
+  margin: 0 auto;
+  scroll-margin-top: 72px;
+}
+
+.day-ribbon {
+  position: sticky;
+  top: 72px;
+  z-index: 30;
+  margin: 0 calc(50% - 50vw);
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+}
+
+.day-ribbon ol {
+  --day: 92px;
+  position: relative;
+  display: flex;
+  max-width: 1304px;
+  margin: 0 auto;
+  padding: 0 32px;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.day-ribbon li {
+  position: relative;
+  flex: 0 0 var(--day);
+}
+
+.day-ribbon button {
+  width: 100%;
+  padding: 12px 0 34px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  text-align: center;
+  transition: color var(--quick);
+}
+
+.day-ribbon button span {
+  display: block;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.day-ribbon button strong {
+  display: block;
+  font-size: 22px;
+  font-stretch: 84%;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  line-height: 1.25;
+  transition: font-stretch var(--move) var(--ease);
+}
+
+.day-ribbon button:hover,
+.day-ribbon [aria-current="true"] {
+  color: var(--ink);
+}
+
+.day-ribbon [aria-current="true"] strong {
+  font-stretch: 118%;
+  font-weight: 650;
+}
+
+/* Stops on the line, and the traveler who goes to the open one */
+.day-ribbon li::before {
+  position: absolute;
+  bottom: 15px;
+  left: -50%;
+  width: 100%;
+  border-top: 2px dotted var(--line);
+  content: "";
+}
+
+.day-ribbon li:first-child::before {
+  content: none;
+}
+
+.day-ribbon li::after {
+  position: absolute;
+  bottom: 11px;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+  background: #fff;
+  content: "";
+  transition: transform var(--quick), border-color var(--quick);
+}
+
+.day-ribbon ol::after {
+  position: absolute;
+  bottom: 7px;
+  left: calc(32px + var(--day) / 2 - 9px);
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: var(--marigold);
+  box-shadow: 0 0 0 2px var(--ink);
+  content: "";
+  transform: translateX(calc(var(--at) * var(--day)));
+  transition: transform 700ms cubic-bezier(0.6, 0.05, 0.2, 1);
+}
+
+.day-ribbon.is-receiving li:has(button:not([aria-current="true"]))::after {
+  border-color: var(--marigold-deep);
+  transform: scale(1.3);
+}
+
+.day-ribbon .is-over {
+  background: var(--marigold);
+  color: var(--ink);
+}
+
+.trip-message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin: 24px 0 0;
+  padding: 14px 18px;
+  border-left: 4px solid var(--marigold);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.trip-message p {
+  margin: 0;
+}
+
+.trip-message.form-error {
+  border-left-color: var(--danger);
+}
+
+/* ── Overview ────────────────────────────────────────── */
+.day-tiles {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Wide and narrow change places from one row to the next */
+.day-tile {
+  grid-column: span 5;
+}
+
+.day-tile:is(:nth-child(4n + 1), :nth-child(4n)) {
+  grid-column: span 7;
+}
+
+.day-tile:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.day-tile button {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: clamp(300px, 27vw, 380px);
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: var(--ink);
+  color: #fff;
+  text-align: left;
+}
+
+.day-tile-photos {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.day-tile-photos[data-count="2"] {
+  grid-template-columns: 3fr 2fr;
+}
+
+.day-tile-photos[data-count="3"] {
+  grid-template-rows: 1fr 1fr;
+  grid-template-columns: 2fr 1fr;
+}
+
+.day-tile-photos[data-count="3"] > :first-child {
+  grid-row: 1 / -1;
+}
+
+.day-tile-photos > * {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.day-tile button::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(8, 32, 26, 0.9) 8%, rgba(8, 32, 26, 0.5) 42%, rgba(8, 32, 26, 0) 78%);
+  content: "";
+}
+
+.day-tile-words {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 100%;
+  padding: 24px;
+}
+
+.day-tile-date {
+  color: #dcebe4;
+  font-size: 15px;
+}
+
+.day-tile strong {
+  max-width: 22ch;
+  font-size: clamp(22px, 2.2vw, 32px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+/* The day's stops open under its title */
+.day-tile-stops {
+  display: -webkit-box;
+  max-width: 60ch;
+  margin-top: 6px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: #cfe0d8;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+@media (hover: hover) {
+  .day-tile-stops {
+    max-height: 0;
+    margin-top: 0;
+    opacity: 0;
+    transition: max-height var(--move) var(--ease), margin-top var(--move) var(--ease), opacity var(--move);
+  }
+
+  .day-tile button:is(:hover, :focus-visible) .day-tile-stops {
+    max-height: 3em;
+    margin-top: 6px;
+    opacity: 1;
+  }
+
+  .day-tile button:hover .day-tile-photos img {
+    transform: scale(1.05);
+  }
+}
+
+.trip-facts {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.trip-facts > :only-child {
+  grid-column: 1 / -1;
+}
+
+.trip-facts .dest-map {
+  position: relative;
+  top: 0;
+  height: auto;
+  min-height: 440px;
+  border-radius: var(--radius-panel);
+}
+
+.trip-facts-words {
+  padding: 32px;
+  border-radius: var(--radius-panel);
+  background: #fff;
+}
+
+.trip-facts-words h2 {
+  margin: 0 0 20px;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+
+.trip-fact {
+  padding: 18px 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.trip-fact h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.trip-fact p {
+  margin: 0;
+  color: var(--text);
+}
+
+.trip-stay {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.trip-stay img {
+  width: 92px;
+  height: 72px;
+  border-radius: var(--radius);
+  object-fit: cover;
+}
+
+.trip-stay strong {
+  display: block;
+}
+
+.trip-overview + .button-secondary {
+  margin-top: 24px;
+}
+
+/* ── One day ─────────────────────────────────────────── */
+.day-plan {
+  padding-top: 48px;
+  animation: page-in 320ms ease-out;
+}
+
+.day-plan-main {
+  display: grid;
+  grid-template-columns: minmax(0, 8fr) minmax(0, 5fr);
+  gap: 0 40px;
+  align-items: start;
+}
+
+.day-plan-words:only-child {
+  grid-column: 1 / -1;
+  max-width: 860px;
+}
+
+.day-view {
+  position: sticky;
+}
+
+.day-plan :is(.dest-map, .day-view) {
+  top: 184px;
+  height: calc(100vh - 208px);
+  max-height: 720px;
+  border-radius: var(--radius-panel);
+}
+
+.day-plan-header {
+  position: relative;
+  padding-right: 60px;
+}
+
+.day-plan-menu {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+.day-plan-date {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 17px;
+}
+
+.day-plan-title {
+  display: block;
+  width: 100%;
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(34px, 4.3vw, 60px);
+  font-stretch: 112%;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+}
+
+:is(textarea.day-plan-title, textarea.day-plan-notes) {
+  margin-left: -11px;
+  padding: 4px 10px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  overflow: hidden;
+  field-sizing: content;
+  resize: none;
+}
+
+:is(textarea.day-plan-title, textarea.day-plan-notes):hover {
+  border-color: var(--line);
+}
+
+.day-plan-summary {
+  max-width: 56ch;
+  margin: 12px 0 0;
+  color: var(--text);
+  font-size: 18px;
+}
+
+.day-plan-notes {
+  width: 100%;
+  min-height: 40px;
+  margin: 8px 0 0;
+  color: var(--text);
+}
+
+.day-part {
+  margin-top: 40px;
+}
+
+.day-part h3 {
+  margin: 0 0 16px;
+  padding-left: 132px;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.day-part ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Time, a mark on the line, then the place */
+.stop {
+  position: relative;
+  display: grid;
+  grid-template-columns: 78px 30px minmax(0, 1fr);
+  gap: 0 12px;
+  padding-bottom: 28px;
+  scroll-margin-top: 200px;
+}
+
+/* The line runs behind the marks, from one stop to the next */
+.stop::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 104px;
+  border-left: 2px dotted #94ada2;
+  content: "";
+}
+
+.stop-time {
+  margin: 0;
+  padding-top: 3px;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.stop-time strong {
+  color: var(--ink);
+  font-size: 20px;
+  font-stretch: 84%;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.stop-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 5px var(--pale-sea);
+  color: #fff;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  transition: background-color var(--quick), color var(--quick), transform var(--move) var(--ease);
+}
+
+.stop-mark:empty {
+  width: 14px;
+  height: 14px;
+  margin: 8px;
+  border: 3px solid var(--ink);
+  background: #fff;
+}
+
+.stop:is(:hover, .is-selected) .stop-mark:not(:empty) {
+  background: var(--marigold);
+  color: var(--ink);
+  transform: scale(1.12);
+}
+
+.stop-leg {
+  position: relative;
+  grid-column: 3;
+  width: fit-content;
+  margin: -14px 0 14px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.stop-leg ~ .stop-time {
+  grid-column: 1;
+}
+
+.stop-card {
+  position: relative;
+  border-radius: var(--radius-panel);
+  background: #fff;
+  transition: box-shadow var(--quick);
+}
+
+.stop.is-selected .stop-card {
+  box-shadow: 0 0 0 3px var(--marigold);
+}
+
+.stop.is-over .stop-card {
+  box-shadow: 0 -4px 0 var(--marigold);
+}
+
+.stop.is-dragging {
+  opacity: 0.4;
+}
+
+.stop.has-photo .stop-card {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+}
+
+.stop-photo {
+  min-height: 210px;
+  border-radius: var(--radius-panel) 0 0 var(--radius-panel);
+}
+
+/* The day's first sight gets the room */
+.stop.is-lead .stop-card {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.stop.is-lead .stop-photo {
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+}
+
+.stop-words {
+  padding: 20px 64px 20px 24px;
+}
+
+.has-photo:not(.is-lead) .stop-words {
+  align-self: center;
+}
+
+.stop h4 {
+  margin: 0 0 6px;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.stop.is-lead h4 {
+  font-size: 29px;
+  letter-spacing: -0.035em;
+}
+
+.stop-words > p {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.stop-words > .stop-note {
+  margin-top: 8px;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.stop-words > .stop-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.stop-details a {
+  text-underline-offset: 3px;
+}
+
+/* Meals, and checking in or leaving, are quieter than the sights around them */
+.stop:is(.is-meal, .is-base).has-photo .stop-card {
+  grid-template-columns: minmax(0, 4fr) minmax(0, 9fr);
+}
+
+.stop:is(.is-meal, .is-base) .stop-photo {
+  min-height: 150px;
+}
+
+.stop:is(.is-meal, .is-base) h4 {
+  font-size: 18px;
+}
+
+.stop-tools {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+}
+
+.stop-tools .menu-button {
+  width: 40px;
+  height: 40px;
+}
+
+.stop.is-lead .stop-grip {
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.stop-grip {
+  display: none;
+  place-items: center;
+  width: 32px;
+  height: 40px;
+  margin-right: 4px;
+  color: var(--muted);
+  cursor: grab;
+}
+
+@media (hover: hover) {
+  .stop-grip {
+    display: grid;
+    opacity: 0;
+    transition: opacity var(--quick);
+  }
+
+  .stop:hover .stop-grip {
+    opacity: 1;
+  }
+}
+
+.day-plan-empty {
+  margin: 40px 0 0;
+  color: var(--muted);
+  font-size: 18px;
+}
+
+.day-plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin: 12px 0 0 132px;
+}
+
+.day-plan-actions p {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* ── Places to add ───────────────────────────────────── */
+.day-nearby {
+  margin-top: 64px;
+}
+
+.day-nearby h3 {
+  margin: 0 0 20px;
+  font-size: clamp(24px, 2.6vw, 34px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+
+/* ── On to the next day ──────────────────────────────── */
+.next-day {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 200px;
+  margin-top: 64px;
+  padding: 32px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: var(--ink);
+  color: #fff;
+  text-align: left;
+}
+
+.next-day img {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 62%;
+  height: 100%;
+  object-fit: cover;
+  mask-image: linear-gradient(to right, transparent, #000 60%);
+  transition: transform 900ms var(--ease);
+  transform-origin: 100% 50%;
+}
+
+.next-day:hover img {
+  transform: scale(1.05);
+}
+
+.next-day > span {
+  position: relative;
+}
+
+.next-day span span {
+  display: block;
+  color: #cfe0d8;
+}
+
+.next-day strong {
+  display: block;
+  max-width: 18ch;
+  font-size: clamp(26px, 3.2vw, 44px);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+/* ── Swapping a stop ─────────────────────────────────── */
+.swap-list {
+  display: grid;
+  gap: 4px;
+  margin: 0 -8px 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.swap-list button {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: left;
+}
+
+.swap-list button:hover {
+  background: var(--pale-land);
+}
+
+.swap-list :is(img, .swap-blank) {
+  width: 92px;
+  height: 68px;
+  border-radius: 4px;
+  background: var(--mist);
+  object-fit: cover;
+}
+
+.swap-list strong {
+  display: block;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* ── Map pins ────────────────────────────────────────── */
+.map-pin.is-numbered {
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font: 600 13px / 1 var(--body);
+}
+
+.map-pin.is-numbered span {
+  position: relative;
+}
+
+.map-pin.is-numbered.is-selected,
+.map-pin.is-numbered.is-pointed {
+  color: var(--ink);
+}
+
+.map-pin.is-numbered.is-pointed::before {
+  background: var(--marigold);
+  transform: scale(1.25);
+}
+
+.map-pin.is-numbered.is-selected::before {
+  transform: scale(1.3);
+}
+
+.map-route {
+  stroke: var(--ink);
+  stroke-dasharray: 1 9;
+  stroke-linecap: round;
+  stroke-width: 4;
+}
+
+@media (max-width: 900px) {
+  .trip-cover {
+    min-height: 0;
+    margin-top: -28px;
+    padding-top: 54vw;
+  }
+
+  .trip-cover > :is(img, .captioned-photo) {
+    inset: 0 0 auto;
+    width: 100%;
+    height: 72vw;
+    mask-image: linear-gradient(to bottom, #000 56%, transparent);
+  }
+
+  .trip-cover-words {
+    padding: 0 20px 28px;
+  }
+
+  .trip-back {
+    margin-bottom: 12px;
+  }
+
+  .trip-cover h1 {
+    margin-bottom: 20px;
+  }
+
+  .trip-cover dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-bottom: 24px;
+  }
+
+  .trip-countdown {
+    top: 20px;
+    right: 20px;
+  }
+
+  .day-ribbon {
+    top: 64px;
+  }
+
+  .day-ribbon ol {
+    --day: 74px;
+    padding: 0 12px;
+  }
+
+  .day-ribbon ol::after {
+    left: calc(12px + var(--day) / 2 - 9px);
+  }
+
+  .day-tiles {
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  .day-tile:nth-child(n) {
+    grid-column: 1 / -1;
+  }
+
+  .day-tile button {
+    height: 250px;
+  }
+
+  .day-tile-words {
+    padding: 20px;
+  }
+
+  .trip-facts,
+  .day-plan-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .trip-facts .dest-map {
+    order: 0;
+    min-height: 320px;
+  }
+
+  .trip-facts-words {
+    padding: 24px 20px;
+  }
+
+  .day-plan {
+    padding-top: 28px;
+  }
+
+  .day-view {
+    display: none;
+  }
+
+  .day-plan-main > .dest-map {
+    position: relative;
+    top: 0;
+    order: -1;
+    height: 260px;
+    margin-bottom: 28px;
+  }
+
+  .day-part h3 {
+    padding-left: 42px;
+  }
+
+  .stop {
+    grid-template-columns: 30px minmax(0, 1fr);
+    scroll-margin-top: 170px;
+  }
+
+  .stop::before {
+    left: 14px;
+  }
+
+  .stop-time {
+    grid-row: 1;
+    grid-column: 2;
+    padding: 0 0 6px;
+    text-align: left;
+  }
+
+  .stop-mark {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .stop-leg {
+    grid-row: 1;
+    grid-column: 2;
+    margin: 0 0 16px;
+  }
+
+  .stop:has(.stop-leg) :is(.stop-time, .stop-mark) {
+    grid-row: 2;
+  }
+
+  .stop-leg ~ .stop-time {
+    grid-column: 2;
+  }
+
+  .stop-card {
+    grid-column: 2;
+  }
+
+  .stop.has-photo .stop-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stop.has-photo .stop-photo {
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 16 / 10;
+    border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  }
+
+  .stop-words {
+    padding: 18px 18px 20px;
+  }
+
+  .stop:not(.has-photo) .stop-words {
+    padding-right: 60px;
+  }
+
+  .stop.is-lead h4 {
+    font-size: 25px;
+  }
+
+  .day-plan-actions {
+    margin-left: 42px;
+  }
+
+  .day-nearby ul {
+    display: flex;
+    margin: 0 -20px;
+    padding: 0 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .day-nearby li {
+    flex: 0 0 200px;
+  }
+
+  .next-day {
+    min-height: 180px;
+    padding: 24px 20px;
+  }
+}

@@ -15,7 +15,9 @@ export default function AppLayout() {
         {/* Keeps the header in place while the next page loads */}
         <Suspense fallback={<LoadingState />}>
           <ErrorBoundary key={pathname}>
-            <Outlet />
+            <div className="page">
+              <Outlet />
+            </div>
           </ErrorBoundary>
         </Suspense>
       </main>

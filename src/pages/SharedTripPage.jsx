@@ -1,11 +1,18 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { FileDown } from "lucide-react";
 import { ErrorState, LoadingState } from "../components/UXStates";
 import { pluralize } from "../lib/tripDraft.js";
 import { pdfExportService } from "../services/pdfExportService";
 import { tripService } from "../services/tripService";
-import PlacePhoto from "../components/PlacePhoto";
+import SiteFooter from "../components/SiteFooter";
+import SiteHeader from "../components/SiteHeader";
+import DayPlan from "../components/itinerary/DayPlan";
+import DayRibbon from "../components/itinerary/DayRibbon";
+import TripCover from "../components/itinerary/TripCover";
+import TripOverview from "../components/itinerary/TripOverview";
+import { scrollBehavior } from "../lib/motion.js";
+import { useGuide } from "../lib/useGuide.js";
 
 export default function SharedTripPage() {
   const { shareToken } = useParams();
@@ -33,10 +40,9 @@ export default function SharedTripPage() {
   }, [shareToken, attempt]);
 
   return (
-    <div className="shared-page">
-      <header className="shared-brand">
-        <Link className="wordmark" to="/">Averra</Link>
-      </header>
+    <div className="site">
+      <SiteHeader />
+      <div className="site-main">
       {status === "loading" && <LoadingState title="Loading the trip…" />}
       {status === "error" && (
         <ErrorState
@@ -52,60 +58,52 @@ export default function SharedTripPage() {
         </div>
       )}
       {status === "ready" && <SharedTrip trip={trip} />}
+      </div>
+      <SiteFooter />
     </div>
   );
 }
 
-function SharedTrip({ trip }) {
-  const days = trip.itinerary || [];
-  return (
-    <main className="dest-page">
-      <header className="trip-header">
-        <PlacePhoto src={trip.image} main />
-        <div>
-          <h1>{trip.title}</h1>
-          <p className="trip-meta">{trip.fullDestination}</p>
-          <p className="trip-meta">
-            {trip.dates}, {pluralize(days.length, "day")}, {trip.travelers}
-          </p>
-          <div className="dest-actions">
-            <button type="button" className="button-secondary" onClick={() => pdfExportService.exportTripToPdf(trip)}>
-              <FileDown size={16} aria-hidden="true" /> Print or save PDF
-            </button>
-            <Link className="button-primary" to={trip.destination_id ? `/plan?destination=${trip.destination_id}` : "/plan"}>
-              Plan a trip like this
-            </Link>
-          </div>
-        </div>
-      </header>
+const NONE_USED = new Set();
 
-      {days.map((day) => (
-        <section key={day.day} className="trip-day" aria-label={`Day ${day.day}`}>
-          <div className="trip-day-side">
-            <h2>Day {day.day}</h2>
-            <p>{day.date}</p>
-          </div>
-          <div>
-            <h3 className="shared-day-title">{day.title}</h3>
-            {day.notes && <p className="dest-text">{day.notes}</p>}
-            <ol className="trip-activities">
-              {day.activities.map((activity) => (
-                <li key={activity.id} className="trip-activity is-readonly">
-                  <p className="trip-activity-time">
-                    {activity.time}
-                    <span>{activity.duration}</span>
-                  </p>
-                  <div className="trip-activity-body">
-                    <h3>{activity.name}</h3>
-                    {activity.description && <p>{activity.description}</p>}
-                    <p className="guide-address">{activity.location}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-      ))}
+function SharedTrip({ trip: shared }) {
+  const trip = useMemo(() => ({ ...shared, days: shared.itinerary || [] }), [shared]);
+  const guide = useGuide(trip);
+  const [openDay, setOpenDay] = useState(null);
+  const planRef = useRef(null);
+
+  const showDay = useCallback((dayIndex) => {
+    setOpenDay(dayIndex);
+    const top = planRef.current.getBoundingClientRect().top + window.scrollY;
+    if (window.scrollY > top) window.scrollTo({ top, behavior: scrollBehavior() });
+  }, []);
+
+  return (
+    <main className="trip-page">
+      <TripCover
+        trip={trip}
+        facts={[
+          ["Where", trip.fullDestination],
+          ["Dates", trip.dates],
+          ["Length", pluralize(trip.days.length, "day")],
+          ["Going", trip.travelers]
+        ]}
+      >
+        <Link className="button-primary" to={trip.destination_id ? `/plan?destination=${trip.destination_id}` : "/plan"}>
+          Plan a trip like this
+        </Link>
+        <button type="button" className="button-on-photo" onClick={() => pdfExportService.exportTripToPdf(trip)}>
+          <FileDown size={16} aria-hidden="true" /> Print or save PDF
+        </button>
+      </TripCover>
+      <div ref={planRef} className="trip-plan">
+        <DayRibbon days={trip.days} startDate={trip.startDate} openDay={openDay} onOpen={showDay} />
+        {openDay === null ? (
+          <TripOverview trip={trip} guide={guide} cost={0} onOpenDay={showDay} isReadOnly />
+        ) : (
+          <DayPlan key={openDay} trip={trip} dayIndex={openDay} guide={guide} usedIds={NONE_USED} onOpenDay={showDay} />
+        )}
+      </div>
     </main>
   );
 }

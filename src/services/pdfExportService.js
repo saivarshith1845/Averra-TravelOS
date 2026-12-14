@@ -3,13 +3,13 @@ import { pluralize, sumCosts } from "../lib/tripDraft.js";
 
 const PRINT_STYLES = `
   @page { size: A4; margin: 18mm 16mm; }
-  body { margin: 0; color: #172033; font: 11pt/1.5 "DM Sans", "Segoe UI", sans-serif; }
-  h1, h2 { font-family: "Playfair Display", Georgia, serif; font-weight: 500; line-height: 1.15; }
+  body { margin: 0; color: #12372e; font: 11pt/1.5 "Mona Sans", "Segoe UI", sans-serif; }
+  h1, h2 { font-family: "Mona Sans", "Segoe UI", sans-serif; font-weight: 600; line-height: 1.15; }
   h1 { margin: 0 0 4pt; font-size: 28pt; }
   h2 { margin: 0; font-size: 16pt; }
   p { margin: 0; }
-  .muted { color: #5b6472; }
-  section { margin-top: 20pt; padding-top: 12pt; border-top: 1pt solid #ded9d1; }
+  .muted { color: #5b7068; }
+  section { margin-top: 20pt; padding-top: 12pt; border-top: 1pt solid #c9d6d0; }
   .notes { margin-top: 6pt; }
   .activity { display: grid; grid-template-columns: 78pt 1fr; gap: 12pt; margin-top: 10pt; break-inside: avoid; }
   .activity strong { display: block; }
@@ -36,8 +36,8 @@ function renderActivity(activity) {
 function renderDay(day) {
   return `
     <section>
-      <h2>Day ${Number(day.day)}: ${escapeHtml(day.title)}</h2>
       ${line(day.date, "muted day-date")}
+      <h2>${escapeHtml(day.title || "Nothing planned yet")}</h2>
       ${line(day.notes, "notes")}
       ${day.activities.map(renderActivity).join("")}
     </section>`;

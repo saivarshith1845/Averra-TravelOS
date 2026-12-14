@@ -1,0 +1,538 @@
+/* Plan a trip, and the choices it shares with Settings. */
+.plan-page {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 0 24px;
+  align-items: start;
+  max-width: 1240px;
+  margin: 0 auto;
+  color: var(--ink);
+}
+
+.plan-page > header {
+  grid-column: 1 / -1;
+  margin-bottom: 32px;
+}
+
+.plan-page > header p {
+  margin: 8px 0 0;
+  color: var(--text);
+  font-size: 18px;
+}
+
+/* ── Form ────────────────────────────────────────────── */
+.plan-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.plan-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  padding: 28px;
+  border-radius: var(--radius-panel);
+  background: #fff;
+}
+
+.plan-step h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.plan-form label {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.plan-form .filter-row {
+  margin-bottom: 0;
+}
+
+.plan-form .form-error {
+  margin: 0;
+}
+
+.plan-form > .button-primary {
+  min-height: 56px;
+  font-size: 17px;
+}
+
+/* The one answer everything else depends on, so it's the largest field */
+.plan-form .plan-where {
+  font-size: 22px;
+  font-stretch: 112%;
+  letter-spacing: -0.025em;
+}
+
+.plan-form .plan-where input {
+  min-height: 60px;
+  margin-top: 12px;
+  padding: 10px 16px;
+  font-size: 20px;
+  font-stretch: 100%;
+  letter-spacing: 0;
+}
+
+.plan-spending {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 24px;
+  align-items: end;
+}
+
+/* ── Destination photos ──────────────────────────────── */
+.destination-picker {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  margin: 0 -28px;
+  padding: 4px 28px 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.destination-picker button {
+  flex: none;
+  width: 108px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.destination-picker button > span {
+  position: relative;
+  display: block;
+  height: 132px;
+  margin-bottom: 8px;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--mist);
+}
+
+.destination-picker img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--move) var(--ease);
+}
+
+.destination-picker button:hover img {
+  transform: scale(1.06);
+}
+
+/* Choosing a place frames its photo */
+.destination-picker button > span::after {
+  position: absolute;
+  inset: 0;
+  border: 0 solid var(--marigold);
+  border-radius: inherit;
+  content: "";
+  transition: border-width var(--quick) var(--ease);
+}
+
+.destination-picker [aria-pressed="true"] > span::after {
+  border-width: 4px;
+}
+
+.destination-picker [aria-pressed="true"] {
+  font-weight: 600;
+}
+
+.destination-picker svg {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  box-sizing: content-box;
+  padding: 6px;
+  border-radius: 0 0 0 var(--radius);
+  background: var(--marigold);
+  color: var(--ink);
+  transform: translate(100%, -100%);
+  transition: transform var(--move) var(--ease);
+}
+
+.destination-picker [aria-pressed="true"] svg {
+  transform: none;
+}
+
+/* ── Chosen hotel ────────────────────────────────────── */
+.plan-stay {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--radius);
+  background: var(--pale-land);
+}
+
+.plan-stay button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+}
+
+/* ── Number with buttons ─────────────────────────────── */
+.stepper {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  margin-top: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.stepper button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink);
+  transition: background-color var(--quick);
+}
+
+.stepper button:not(:disabled):hover {
+  background: var(--pale-land);
+}
+
+.stepper button:disabled {
+  color: var(--line);
+  cursor: default;
+}
+
+.plan-form .stepper input {
+  min-height: 42px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  appearance: textfield;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.stepper input::-webkit-inner-spin-button {
+  display: none;
+}
+
+/* ── One choice out of a few ─────────────────────────── */
+.choice-bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  padding: 3px;
+  border-radius: var(--radius);
+  background: var(--pale-sea);
+}
+
+.choice-bar::before {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / var(--count));
+  border-radius: 4px;
+  background: var(--ink);
+  content: "";
+  transform: translateX(calc(var(--chosen) * 100%));
+  transition: transform var(--move) var(--ease);
+}
+
+.choice-bar label {
+  position: relative;
+  display: grid;
+  min-height: 40px;
+  place-items: center;
+  font-size: 14px;
+  font-stretch: 90%;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.choice-bar input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: 4px;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+
+.choice-bar input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.choice-bar span {
+  position: relative;
+  pointer-events: none;
+  transition: color var(--quick);
+}
+
+.choice-bar :checked + span {
+  color: #fff;
+}
+
+/* ── The trip so far ─────────────────────────────────── */
+.trip-preview {
+  position: sticky;
+  top: 96px;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: var(--sea);
+  color: #fff;
+}
+
+.trip-preview-map {
+  position: relative;
+  height: clamp(200px, 29vh, 320px);
+}
+
+.trip-preview .world {
+  --zoom: 1.15;
+  --at-x: 38%;
+  --at-y: 46%;
+}
+
+.trip-preview .world.is-overview {
+  --zoom: 0.27;
+  --at-x: 50%;
+  --at-y: 58%;
+}
+
+.trip-preview .world::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 40%;
+  background: linear-gradient(to top, var(--sea), rgba(13, 43, 36, 0));
+  content: "";
+  pointer-events: none;
+}
+
+.trip-preview .map-place-target {
+  r: calc(9px / var(--zoom));
+}
+
+.trip-preview .map-place.is-active .map-place-dot {
+  r: calc(8px / var(--zoom));
+  fill: var(--marigold);
+  stroke: var(--sea);
+}
+
+.trip-preview .photo-frame {
+  position: absolute;
+  right: 24px;
+  bottom: -28px;
+  width: 132px;
+  height: 168px;
+  animation: hero-wipe 900ms var(--ease) both;
+}
+
+.trip-preview-words {
+  padding: 8px 24px 28px;
+}
+
+.trip-preview h2 {
+  margin: 0 0 6px;
+  font-size: clamp(34px, 3.4vw, 48px);
+  font-stretch: 116%;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  overflow-wrap: break-word;
+  animation: name-set 700ms var(--ease);
+}
+
+/* The name opens out to its full width as the map arrives */
+@keyframes name-set {
+  from {
+    font-stretch: 75%;
+    opacity: 0;
+  }
+}
+
+.trip-preview-words > p {
+  margin: 0;
+  color: #cfe0d8;
+}
+
+.trip-preview-words.has-photo > :is(h2, p) {
+  max-width: calc(100% - 148px);
+}
+
+.trip-preview dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 16px 24px;
+  margin: 28px 0 0;
+}
+
+.trip-preview dt {
+  color: #a9c4b9;
+  font-size: 14px;
+}
+
+.trip-preview dd {
+  margin: 0;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* ── A stop for each day ─────────────────────────────── */
+.day-line {
+  margin-top: 36px;
+}
+
+.day-line ol {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day-line ol::before {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  left: 6px;
+  height: 2px;
+  background: var(--marigold);
+  content: "";
+}
+
+.day-line li {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--sea);
+  transition: transform var(--move) var(--ease);
+}
+
+@starting-style {
+  .day-line li {
+    transform: scale(0);
+  }
+}
+
+.day-line li:is(:first-child, :last-child) {
+  border-color: var(--marigold);
+  background: var(--marigold);
+}
+
+.day-line p {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  margin: 10px 0 0;
+  color: #cfe0d8;
+  font-size: 14px;
+}
+
+.day-line p span:last-child {
+  text-align: right;
+}
+
+.day-line strong {
+  color: #fff;
+  font-weight: 600;
+}
+
+/* While the plan is being written, the traveler walks the days */
+.day-line.is-planning ol::after {
+  position: absolute;
+  top: -3px;
+  left: 0;
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--sea);
+  border-radius: 50%;
+  background: var(--marigold);
+  content: "";
+  animation: day-walk 3.2s cubic-bezier(0.5, 0, 0.3, 1) infinite alternate;
+}
+
+@keyframes day-walk {
+  to {
+    left: calc(100% - 18px);
+  }
+}
+
+@media (max-width: 900px) {
+  .plan-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .plan-page > header {
+    margin-bottom: 20px;
+  }
+
+  .trip-preview {
+    position: static;
+    grid-row: 2;
+    margin-bottom: 16px;
+  }
+
+  .trip-preview-map {
+    height: 190px;
+  }
+
+  .trip-preview .photo-frame {
+    right: 20px;
+    width: 104px;
+    height: 132px;
+  }
+
+  .trip-preview-words.has-photo > :is(h2, p) {
+    max-width: calc(100% - 116px);
+  }
+
+  .trip-preview-words {
+    padding: 8px 20px 24px;
+  }
+
+  /* Keeps the form close to the top of the page */
+  .trip-preview dl {
+    display: none;
+  }
+
+  .plan-step {
+    padding: 20px;
+  }
+
+  .destination-picker {
+    margin: 0 -20px;
+    padding: 4px 20px 8px;
+  }
+
+  .plan-spending {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .choice-bar label {
+    min-height: 44px;
+    font-stretch: 82%;
+  }
+}
